@@ -31,7 +31,7 @@ private val axisDate = DateTimeFormatter.ofPattern("d MMM")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MedicationOverview(diary: Diary, index: PatternIndex, start: LocalDate, end: LocalDate,
-    today: LocalDate, openDiaryDate: (String) -> Unit,
+    today: LocalDate, openDiaryDate: (String) -> Unit, interpret: Boolean = false,
     openReview: (choiceKey: String, courseId: String, measure: MedicationMeasure, symptom: String, day: String?) -> Unit) {
     val doses = remember(diary.doses, start, end, today) {
         diary.asNeededDoses(start, minOf(today, end))
@@ -67,6 +67,14 @@ internal fun MedicationOverview(diary: Diary, index: PatternIndex, start: LocalD
     val event = choice.event
     val first = event?.laterWeekStart?.minusWeeks(1) ?: start
     val last = event?.laterWeekStart?.plusDays(6) ?: end
+    if (interpret && event != null) {
+        val before = medicationWeek(index, first, today, measure, symptom)
+        val after = medicationWeek(index, event.laterWeekStart, today, measure, symptom)
+        val story = medicationWeekStory(before, after, measure, symptom)
+        PatternNote(story.title + " " + story.detail)
+        Text("This comparison uses the week before and the week after the change, even outside your selected dates. It can’t tell you what caused a change.",
+            style = MaterialTheme.typography.bodyMedium)
+    }
     val doseDates = remember(doses, choice.key) {
         doses[choice.course.id].orEmpty().map { LocalDate.parse(it.date) }.distinct()
     }

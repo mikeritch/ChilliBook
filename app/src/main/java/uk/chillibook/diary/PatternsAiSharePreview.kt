@@ -61,7 +61,9 @@ internal fun PatternsAiSharePreview(share: PatternsAiShare, start: LocalDate, en
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("This includes personal diary data. Choose an app you trust.",
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                PatternsShareActions(
+                if (share.text.length > 200_000) {
+                    Text("This is too much text to send in one go. Pick a shorter date range to copy or share.")
+                } else PatternsShareActions(
                     first = { modifier ->
                         OutlinedButton(onClick = {
                             val clip = ClipData.newPlainText("ChilliBook diary", share.text).apply {

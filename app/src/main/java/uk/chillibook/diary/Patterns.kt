@@ -68,10 +68,10 @@ internal fun PatternMenu(label: String, options: List<String>, choose: (Int) -> 
 
 @Composable
 internal fun PatternExplorer(diary: Diary, index: PatternIndex, start: LocalDate, end: LocalDate, today: LocalDate,
-    activities: Boolean, onDate: (String) -> Unit, onToday: () -> Unit, back: () -> Unit) {
+    activities: Boolean, onDate: (String) -> Unit, onToday: () -> Unit, back: () -> Unit, initialSymptom: String? = null) {
     var factor by rememberSaveable { mutableStateOf(Factor.Work) }
     var outcome by rememberSaveable { mutableStateOf(FollowUp.Next) }
-    var metric by rememberSaveable { mutableStateOf<String?>("Brain fog") }
+    var metric by rememberSaveable { mutableStateOf<String?>(initialSymptom ?: "Brain fog") }
     val symptoms = remember(diary.checks) { (symptomLabels + diary.checks.flatMap { it.symptoms.keys }.distinct().sorted()).distinct() }
     val symptom = metric?.takeIf { it in symptoms }
     val levels = if (symptom == null) energyLabels else severityLabels

@@ -48,7 +48,7 @@ internal fun energySeries(index: PatternIndex, start: LocalDate, end: LocalDate,
 
 @Composable
 internal fun PatternsEnergy(index: PatternIndex, start: LocalDate, end: LocalDate, weekly: Boolean,
-                           onDate: (String) -> Unit, onToday: () -> Unit, onChooseEnd: () -> Unit) {
+                           onDate: (String) -> Unit, onToday: () -> Unit, onChooseEnd: (() -> Unit)? = null) {
     val series = remember(index, start, end, weekly) { energySeries(index, start, end, weekly) }
     val format = if (start.year != end.year || end.year != LocalDate.now().year)
         DateTimeFormatter.ofPattern("d MMM yyyy") else energyShortDate
@@ -62,7 +62,7 @@ internal fun PatternsEnergy(index: PatternIndex, start: LocalDate, end: LocalDat
     val colors = MaterialTheme.colorScheme
     val range = "${start.format(format)} – ${end.format(format)}"
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Choose end date",
+        if (onChooseEnd != null) Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Choose end date",
             onClick = onChooseEnd).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(range, Modifier.weight(1f), style = type.bodyMedium, color = colors.onSurfaceVariant)
             Text("⌄", color = colors.primary)
@@ -110,9 +110,9 @@ internal fun PatternsEnergy(index: PatternIndex, start: LocalDate, end: LocalDat
                 else "On the one day you recorded both, your evening energy was the same or higher."
             else -> "Your energy was lower by evening on ${series.lower} of the ${series.paired} days you recorded both."
         }
-        Text(note, style = type.bodyMedium)
+        if (onChooseEnd != null) Text(note, style = type.bodyMedium)
         if (series.points.none { it.morning != null || it.evening != null }) PatternsLink("Go to Today", onToday)
-        PatternsLink("View daily readings") {
+        if (onChooseEnd != null) PatternsLink("View daily readings") {
             readingsWeek = null
             showReadings = true
         }

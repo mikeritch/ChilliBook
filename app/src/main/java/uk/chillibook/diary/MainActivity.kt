@@ -276,7 +276,9 @@ private fun DiaryHome(vm: DiaryViewModel, localDay: String, target: ReminderTarg
                             when (tab) {
                                 "Today" -> TodayScreen(diary,saved,date,slot,{date=it},{slot=it},{ change -> vm.editCheckIn(date, change) },vm.status,vm::retry) { medications = true }
                                 "History" -> HistoryScreen(diary, { medications = true }) { detail=it }
-                                else -> PatternsScreen(diary,{detail=it},{tab="Today"; date=LocalDate.now().toString()}, medTarget)
+                                else -> if (BuildConfig.DEBUG) PatternsPreview(diary, { detail = it },
+                                    { tab = "Today"; date = LocalDate.now().toString() }, medTarget)
+                                else PatternsScreen(diary,{detail=it},{tab="Today"; date=LocalDate.now().toString()}, medTarget)
                             }
                         }
                     }

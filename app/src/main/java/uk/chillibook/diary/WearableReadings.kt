@@ -117,6 +117,7 @@ internal fun WearablePatterns(
     end: LocalDate,
     weekly: Boolean,
     onDate: (String) -> Unit,
+    sleepOnly: Boolean? = null,
 ) {
     val byDate = remember(readings) { readings.associateBy { LocalDate.parse(it.date) } }
     val points = remember(byDate, start, end, weekly) {
@@ -147,7 +148,7 @@ internal fun WearablePatterns(
     val shortDate = DateTimeFormatter.ofPattern(
         if (start.year != end.year || end.year != LocalDate.now().year) "d MMM yyyy" else "d MMM"
     )
-    Text("${start.format(shortDate)} – ${end.format(shortDate)}", style = type.bodyMedium,
+    if (sleepOnly == null) Text("${start.format(shortDate)} – ${end.format(shortDate)}", style = type.bodyMedium,
         color = colors.onSurfaceVariant)
     if (points.none { it.steps != null || it.sleepMinutes != null }) {
         Text("No wearable readings in this period.", style = type.bodyMedium)
@@ -187,17 +188,17 @@ internal fun WearablePatterns(
     }
     val stepsTitle = "Steps"
     val sleepTitle = "Recorded sleep duration"
-    WearablePlot(stepsTitle, steps, dates, colors.primary, 1_000, weekly, selectedIndex, {
+    if (sleepOnly != true) WearablePlot(stepsTitle, steps, dates, colors.primary, 1_000, weekly, selectedIndex, {
         selectedIndex = it
         selectedPlot = stepsTitle
     }, ::stepCount)
     if (selectedPlot == stepsTitle) details()
-    WearablePlot(sleepTitle, sleep, dates, colors.tertiary, 60, weekly, selectedIndex, {
+    if (sleepOnly != false) WearablePlot(sleepTitle, sleep, dates, colors.tertiary, 60, weekly, selectedIndex, {
         selectedIndex = it
         selectedPlot = sleepTitle
     }) { "${it / 60} h" }
     if (selectedPlot == sleepTitle) details()
-    if (sleep.any { it != null }) Text("Sleep periods are totalled by wake date.",
+    if (sleepOnly != false && sleep.any { it != null }) Text("Sleep periods are totalled by wake date.",
         style = type.bodySmall, color = colors.onSurfaceVariant)
     PatternsLink("View daily wearable readings") {
         readingsWeek = null
