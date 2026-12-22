@@ -83,6 +83,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     // More than one activity can be alive when a notification opens the diary.
     private companion object {
         const val EARNED_ON = "earned_on"
+        const val LAST_STREAK_END = "last_streak_end"
         val openModels = mutableSetOf<DiaryViewModel>()
         var wearableJob: Job? = null
         var lastWearableRefresh: Long? = null
@@ -262,6 +263,9 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
                 if (replace) {
                     showWearable(written.wearable)
                     clearRewards()
+                    // A restored diary may contain a long-past streak. Start with the next new gap.
+                    val ended = written.endedStreak(LocalDate.now(), null)
+                    if (ended != null) rewards.edit().putString(LAST_STREAK_END, ended.date).apply()
                 } else {
                     val celebrated = editDate != null && newlyCompletedDay(before, target, editDate) &&
                         celebrate(editDate)
@@ -286,7 +290,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         val sameDay = rewards.getString(EARNED_ON, null) == earnedOn
         if (sameDay && rewards.contains(entryKey)) return false
         val update = rewards.edit()
-        if (!sameDay) update.clear()
+        if (!sameDay) rewards.all.keys.filter { it.startsWith("completed_") }.forEach { update.remove(it) }
         update.putBoolean(entryKey, true).putString(EARNED_ON, earnedOn).apply()
         openModels.forEach { it.celebrationDay = earnedOn }
         completedDays.tryEmit(DayCompletion(entryDate, committed.checkInStreak(entryDate, earnedOn)))
@@ -296,6 +300,13 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     private fun clearRewards() {
         rewards.edit().clear().apply()
         openModels.forEach { it.celebrationDay = null }
+    }
+
+    internal fun takeFinishedStreak(today: LocalDate): Int? {
+        if (pendingRestore || resetting) return null
+        val ended = committed.endedStreak(today, rewards.getString(LAST_STREAK_END, null)) ?: return null
+        rewards.edit().putString(LAST_STREAK_END, ended.date).apply()
+        return ended.streak
     }
 
     fun edit(transform: (Diary) -> Diary) = editCheckIn(null, transform)

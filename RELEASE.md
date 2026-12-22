@@ -7,7 +7,7 @@
 **Over USB.** Enable USB debugging and authorise the computer on the phone. Place the signed APK beside [Install ChilliBook.command](<release/Install ChilliBook.command>) and double-click the command on macOS. With Android SDK Platform-Tools on your path, you can also run the following from the project root.
 
 ```sh
-adb -d install -r release/ChilliBook-1.18.apk
+adb -d install -r release/ChilliBook-1.19.apk
 ```
 
 ## Back up or move the diary
@@ -28,12 +28,20 @@ Starting with updates launched from 1.17, ChilliBook verifies a private backup b
 apk=app/build/outputs/apk/release/app-release.apk
 apksigner verify --print-certs "$apk"
 aapt dump badging "$apk" | head -1
-version=1.18  # set to the version you just built
+version=1.19  # set to the version you just built
 cp "$apk" "release/ChilliBook-$version.apk"
 git tag "v$version"
 git push origin HEAD "v$version"
 gh release create "v$version" "release/ChilliBook-$version.apk" --verify-tag --generate-notes --latest
 ```
+
+## Release 1.19
+
+Open **Evening → Context → Personal comment** to add a note. A smiling speech bubble marks the date in History. Comments are included in diary backups and excluded from Share to AI App.
+
+Reminders rotate through new colours and messages. Expand a scheduled reminder to use **Snooze 1 hour**. Tap the flower for a kind word. A full-screen bloom celebrates weekly milestones, day 1,000 and your completed streak after a break.
+
+The signed update from 1.18 preserved every record and preference in the synthetic diary. Room schema 12 adds an optional comment. Backup format 12 reads formats 1–11.
 
 ## Release 1.18
 

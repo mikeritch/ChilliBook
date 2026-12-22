@@ -188,6 +188,33 @@ class DiaryMigrationTest {
         Storage(context, file).use { assertEquals(updated, it.read()) }
     }
 
+    @Test fun populatedV11KeepsContextAndAcceptsPrivateComment() = runBlocking {
+        val date = "2026-11-28"
+        val day = Day(date, work = false, context = setOf("Unusual stress"))
+        createReleasedDatabase(11).use { db ->
+            db.execSQL("""INSERT INTO days (date,work,context,at,zone) VALUES (?,0,'["Unusual stress"]',?,?)""",
+                arrayOf(date, day.at, day.zone))
+        }
+        val old = Diary(days = listOf(day))
+        val comment = "A lovely surprise\nTea with a friend 🌷"
+        val updated = old.changeDay(date) { it.copy(comment = comment) }
+        Storage(context, file).use { store ->
+            assertEquals(old, store.read())
+            store.save(old, updated)
+        }
+        Storage(context, file).use { store ->
+            val reopened = store.read()
+            assertEquals(updated, reopened)
+            val json = Backup.encode(reopened)
+            assertEquals(updated, Backup.decode(json))
+            val legacy = JSONObject(json).put("version", 11)
+            legacy.getJSONArray("days").getJSONObject(0).remove("comment")
+            assertEquals(old, Backup.decode(legacy.toString()))
+            val last = java.time.LocalDate.parse(date)
+            assertFalse(patternsAiShare(reopened, last.minusDays(6), last).text.contains("lovely surprise"))
+        }
+    }
+
     private fun checkUpgrade(version: Int) = runBlocking {
         val at = "2026-11-18T16:02:12Z"
         val zone = "America/New_York"

@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
@@ -33,12 +34,35 @@ internal fun Check.hasSlotAnswer() = energy != null || sleep != null || symptoms
 
 internal fun Day.hasEveningAnswer() = work != null || social != null || household != null ||
     wellbeing != null || impact != null || context.isNotEmpty() || noRests == true ||
-    stress != null || caffeineTimes != null || alcoholTimes != null
+    stress != null || caffeineTimes != null || alcoholTimes != null || !comment.isNullOrBlank()
 
 internal fun Diary.answeredReminder(date: String, slot: String): Boolean =
     doses.any { it.date == date && it.slot == slot } ||
         checks.any { it.date == date && it.slot == slot && it.hasSlotAnswer() } ||
         (slot == "pm" && (activities.any { it.date == date } || days.any { it.date == date && it.hasEveningAnswer() }))
+
+internal data class ReminderStyle(val accent: Int, val morning: String, val evening: String) {
+    fun line(slot: String) = if (slot == "am") morning else evening
+}
+
+private val reminderStyles = listOf(
+    ReminderStyle(0xFFB32358.toInt(), "Morning! Fancy a tiny check-in?", "Pyjamas welcome. How was today?"),
+    ReminderStyle(0xFF00766C.toInt(), "A little hello from your diary.", "A little moonlit check-in?"),
+    ReminderStyle(0xFF6544AC.toInt(), "Still cosy? One tap counts too.", "One word about today is plenty."),
+    ReminderStyle(0xFFB14406.toInt(), "Good morning. How did you sleep?", "A cosy check-in before you settle down?"),
+    ReminderStyle(0xFF1561B6.toInt(), "A fresh page, whenever you’re ready.", "A quiet moment for today’s page?"),
+    ReminderStyle(0xFF8E338F.toInt(), "Pillow-side check-in, anyone?", "Evening! Fancy a tiny diary entry?"),
+    ReminderStyle(0xFF307332.toInt(), "How are you feeling this morning?", "A little note before lights out?"),
+    ReminderStyle(0xFF6544AC.toInt(), "Take it slowly. How was your night?", "Anything you’d like to remember from today?"),
+    ReminderStyle(0xFFB32358.toInt(), "A little moment for you this morning.", "Ready to put today’s page to bed?"),
+    ReminderStyle(0xFF1561B6.toInt(), "Still under the covers? A tap is plenty.", "How was your day, all things considered?"),
+    ReminderStyle(0xFF00766C.toInt(), "A gentle hello. How are you today?", "Your diary’s here when you’re ready."),
+    ReminderStyle(0xFF307332.toInt(), "How did you feel when you woke up?", "Evening! What would you like to jot down?"),
+    ReminderStyle(0xFFB14406.toInt(), "Morning check-in, at your own pace.", "A single tap is plenty for tonight.")
+)
+
+internal fun reminderStyle(date: LocalDate) =
+    reminderStyles[date.toEpochDay().mod(reminderStyles.size)]
 
 object Reminders {
     const val EXTRA_SLOT = "reminder_slot"
@@ -187,9 +211,11 @@ object Reminders {
             .putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_DATE, date)
         val expires = now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant().toEpochMilli() - now.toInstant().toEpochMilli()
         val channel = channelId(context.getSystemService(NotificationManager::class.java))
+        val style = reminderStyle(LocalDate.parse(date))
         val builder = Notification.Builder(context, channel).setSmallIcon(R.drawable.reminder_icon)
             .setContentTitle(if (due == null) "ChilliBook test reminder" else "ChilliBook")
-            .setContentText("Open your diary when it suits you.")
+            .setColor(style.accent)
+            .setContentText(style.line(slot))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setAutoCancel(true)
             .setTimeoutAfter(expires)
             .setContentIntent(PendingIntent.getActivity(context, id, open, FLAGS))

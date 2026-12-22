@@ -98,7 +98,11 @@ fun HistoryScreen(diary: Diary, manageMedication: () -> Unit, open: (String) -> 
                 Column(Modifier.fillMaxWidth().clickable(role=Role.Button) { open(match.date) }
                     .heightIn(min=64.dp).padding(vertical=12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(LocalDate.parse(match.date).label("EEEE, d MMM yyyy"), fontWeight=FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(LocalDate.parse(match.date).label("EEEE, d MMM yyyy"), Modifier.weight(1f),
+                            fontWeight = FontWeight.SemiBold)
+                        if (diary.days.any { it.date == match.date && !it.comment.isNullOrBlank() }) CommentIcon()
+                    }
                     Text(match.labels.joinToString(" · "), color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 HorizontalDivider()
@@ -169,9 +173,16 @@ private fun HistoryRow(diary: Diary,date: LocalDate, open: () -> Unit) {
             }
             wearable?.let { WearableSummary(it) }
         }
+        if (!day?.comment.isNullOrBlank()) CommentIcon()
         Text("›",color=colors.onSurfaceVariant)
     }
 
+}
+
+@Composable
+private fun CommentIcon() {
+    Icon(painterResource(R.drawable.comment_smile), "Has personal comment",
+        Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
 }
 
 @Composable
@@ -236,6 +247,10 @@ fun DateDetail(diary: Diary,date: String,edit:(String)->Unit) {
                 Text("$REST_GROUP · $restAnswer")
                 day?.impact?.let { Text("Recorded change to plans · $it") }
                 day?.context.orEmpty().forEach { Text(it) }
+                day?.comment?.takeIf { it.isNotBlank() }?.let { comment ->
+                    Text("Personal comment", Modifier.semantics { heading() }, fontWeight = FontWeight.SemiBold)
+                    Text(comment)
+                }
             }
         }
         for (record in activities) {

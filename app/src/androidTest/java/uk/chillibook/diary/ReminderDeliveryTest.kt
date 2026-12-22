@@ -69,7 +69,9 @@ class ReminderDeliveryTest {
                 assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
                 assertNotNull(channel.sound)
                 assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
-                assertEquals("Open your diary when it suits you.", notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+                val style = reminderStyle(due.toLocalDate())
+                assertEquals(style.accent, notification.color)
+                assertEquals(style.line(slot), notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
                 val contentIntent = checkNotNull(notification.contentIntent)
                 if (Build.VERSION.SDK_INT >= 31) assertTrue(contentIntent.isActivity)
 

@@ -6,6 +6,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -63,14 +65,46 @@ internal fun TodayDetails(diary: Diary, date: String, slot: String, edit: DiaryE
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ContextOptions(selected: Set<String>, toggle: (String) -> Unit) {
-    val presets = listOf("Fighting a bug", "Unusual stress", "Change in medication")
+internal fun ContextOptions(day: Day?, date: String, edit: DiaryEdit) {
+    val selected = day?.context.orEmpty()
+    val hasComment = !day?.comment.isNullOrBlank()
+    var expanded by rememberSaveable(date) { mutableStateOf(hasComment) }
+    var focusOnOpen by remember { mutableStateOf(false) }
+    val presets = listOf("Fighting a bug", "Unusual stress", "Change in medication", "Period")
     QuestionText("Context")
     Spacer(Modifier.height(10.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (name in (presets + selected.sorted()).distinct()) {
             val checked = name in selected
-            DiaryChip(name, checked, onClick = { toggle(name) }, symbol = if (checked) "−" else "+", remove = checked)
+            DiaryChip(name, checked, onClick = {
+                edit { d -> d.changeDay(date) { it.copy(context = it.context.toggle(name)) } }
+            }, symbol = if (checked) "−" else "+", remove = checked)
+        }
+        DiaryChip("Personal comment", expanded || hasComment, onClick = {
+            expanded = !expanded
+            focusOnOpen = expanded
+        }, modifier = Modifier.semantics {
+            stateDescription = if (expanded) "Expanded" else if (hasComment) "Collapsed, has comment" else "Collapsed"
+        }, symbol = if (expanded) "▴" else "▾")
+    }
+    if (expanded) {
+        val focus = remember { FocusRequester() }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = day?.comment.orEmpty(),
+            onValueChange = { text ->
+                edit { d -> d.changeDay(date) { it.copy(comment = text.ifBlank { null }) } }
+            },
+            label = { Text("Personal comment") },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            minLines = 4,
+            maxLines = 8
+        )
+        LaunchedEffect(Unit) {
+            if (focusOnOpen) {
+                focus.requestFocus()
+                focusOnOpen = false
+            }
         }
     }
 }

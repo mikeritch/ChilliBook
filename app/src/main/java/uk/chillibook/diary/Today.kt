@@ -84,9 +84,7 @@ internal fun TodayScreen(diary: Diary, saved: Diary, date: String, slot: String,
                 Spacer(Modifier.height(20.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(Modifier.height(20.dp))
-                ContextOptions(day?.context.orEmpty()) { value ->
-                    edit { d -> d.changeDay(date) { it.copy(context = it.context.toggle(value)) } }
-                }
+                key(date) { ContextOptions(day, date, edit) }
             }
             Spacer(Modifier.height(24.dp))
         }

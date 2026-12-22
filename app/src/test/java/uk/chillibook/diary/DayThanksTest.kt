@@ -4,8 +4,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class DayThanksTest {
+    @Test fun endedStreakWaitsForAFullGapAndHonoursPreviousCelebration() {
+        val end = LocalDate.of(2026, 11, 24)
+        val dates = (0L..13L).map { end.minusDays(it).toString() }
+        val diary = Diary(
+            checks = dates.map { Check(it, "am", energy = 2) } + Check(end.plusDays(1).toString(), "am", energy = 3),
+            days = dates.map { Day(it, comment = "My day") }
+        )
+        assertEquals(null, diary.endedStreak(end.plusDays(1), null))
+        assertEquals(DayCompletion(end.toString(), 14), diary.endedStreak(end.plusDays(2), null))
+        assertEquals(null, diary.endedStreak(end.plusDays(5), end.toString()))
+        val corrected = diary.changeDay(end.plusDays(1).toString()) { it.copy(social = false) }
+        assertEquals(null, corrected.endedStreak(end.plusDays(2), null))
+        assertEquals((7..994 step 7).toList() + 1000, (1..1015).filter(::isWeeklyMilestone))
+    }
+
     @Test fun eitherSlotCanCompleteABackfillWithOneAnswerEach() {
         val date = "2024-04-18"
         val morning = Diary(checks = listOf(Check(date, "am", symptoms = mapOf("Headache" to UNRATED_SYMPTOM))))

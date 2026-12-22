@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.*
@@ -196,7 +197,15 @@ private fun DiaryHome(vm: DiaryViewModel, localDay: String, target: ReminderTarg
         tab == "Today" && detail == null -> date
         else -> null
     }
-    val celebration = key(localDay, vm.resetGeneration) { rememberDayCelebration(checkInDate, vm.dayCompletions) }
+    var bigBloom by remember(localDay, checkInDate, vm.resetGeneration) { mutableStateOf<Int?>(null) }
+    var flowerBounds by remember { mutableStateOf(Rect.Zero) }
+    val celebration = key(localDay, vm.resetGeneration) {
+        rememberDayCelebration(checkInDate, vm.dayCompletions) { bigBloom = it }
+    }
+    val onToday = checkInDate == localDay && !editing && vm.diary != null
+    LaunchedEffect(localDay, onToday, vm.resetGeneration) {
+        if (onToday) vm.takeFinishedStreak(LocalDate.parse(localDay))?.let { bigBloom = it }
+    }
     val saved = vm.committed
     val streak = remember(saved, checkInDate, localDay) {
         if (checkInDate == null) 0 else saved.checkInStreak(checkInDate, localDay)
@@ -217,7 +226,9 @@ private fun DiaryHome(vm: DiaryViewModel, localDay: String, target: ReminderTarg
                             date == localDay -> "Today"
                             else -> "Check-in"
                         },
-                        earned = earned, streak = streak, animation = celebration?.progress, modifier = Modifier.weight(1f)
+                        earned = earned, streak = streak, animation = celebration?.progress, modifier = Modifier.weight(1f),
+                        showFlower = checkInDate != null && vm.diary != null, flying = bigBloom != null,
+                        onFlowerPosition = { flowerBounds = it }
                     )
                     if (!settings) IconButton(onClick = { settings = true }) {
                         Icon(painterResource(R.drawable.settings), "Settings", Modifier.size(21.dp))
@@ -284,7 +295,10 @@ private fun DiaryHome(vm: DiaryViewModel, localDay: String, target: ReminderTarg
                         }
                 }
             }
-            if (earned && celebration != null) {
+            val milestone = bigBloom
+            if (milestone != null && flowerBounds != Rect.Zero) {
+                StreakCelebration(milestone, flowerBounds, onFinished = { bigBloom = null })
+            } else if (earned && celebration != null) {
                 DayCelebrationBurst({ celebration.progress.value }, celebration.streak, Modifier.matchParentSize())
             }
         }

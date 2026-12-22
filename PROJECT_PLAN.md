@@ -288,3 +288,13 @@ Room schema 10 adds nullable sleep detail to wearable readings. Backup format 10
 Give Steps and Sleep matching expandable buttons on Today beneath a single illustrated heading. Rotate 30 encouraging messages by diary date. Celebrate checking in at any pace. Expand Steps to show a timeline and totals from 6 am onward when hourly Health Connect readings are available. Keep the all-day total from Health Connect.
 
 Keep distinct completed sleep periods and their source, clocks and stages on the recorded wake date. Count overlapping provider sessions once and give each retained period its own timeline. Use the combined duration in History and Patterns. Room schema 11 and backup format 11 retain older totals and single-session detail and add nullable period and step-hour lists.
+
+## Comments, reminders and the diary flower · 1.19
+
+Under Evening → Context, Personal comment expands into a multiline field. Save the comment against its local date. Collapsing the field keeps the text. Clearing it keeps other answers on the same day. A comment alone counts as an evening answer. Mark dates with comments in History and show the text in the date detail. Keep comments out of Share to AI App.
+
+Room schema 12 adds a nullable comment to each day. Backup format 12 includes it and reads formats 1–11 with comments unset. Compare a signed upgrade from 1.18, then add a comment, reopen it and check backup restore.
+
+Vary the notification accent and morning and evening messages by diary date. Keep Snooze 1 hour on scheduled reminders, including those that return after midnight.
+
+Celebrate a completed run once on returning to Today after a missed day. Show a bigger bloom at each full week and at 1,000 days. Let the flower return to the header, where a tap opens a brief message of encouragement. An incomplete today still allows the streak through yesterday.

@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,7 +31,7 @@ internal fun newlyCompletedDay(before: Diary, after: Diary, date: String): Boole
     return after.complete() && !before.complete()
 }
 
-internal fun Diary.checkInStreak(date: String, today: String): Int {
+private fun Diary.completedDates(): Set<String> {
     val morning = mutableSetOf<String>()
     val evening = mutableSetOf<String>()
     fun addSlot(day: String, slot: String) {
@@ -44,25 +45,48 @@ internal fun Diary.checkInStreak(date: String, today: String): Int {
     activities.mapTo(evening) { it.date }
     days.forEach { if (it.hasEveningAnswer()) evening.add(it.date) }
 
-    fun complete(day: String) = day in morning && day in evening
+    return morning.intersect(evening)
+}
+
+internal fun Diary.checkInStreak(date: String, today: String): Int {
+    val complete = completedDates()
     var cursor = LocalDate.parse(date)
-    if (date == today && !complete(date)) cursor = cursor.minusDays(1)
+    if (date == today && date !in complete) cursor = cursor.minusDays(1)
+    return complete.streakThrough(cursor)
+}
+
+private fun Set<String>.streakThrough(end: LocalDate): Int {
+    var cursor = end
     var count = 0
-    while (complete(cursor.toString())) {
+    while (cursor.toString() in this) {
         count++
         cursor = cursor.minusDays(1)
     }
     return count
 }
 
+internal fun Diary.endedStreak(today: LocalDate, acknowledged: String?): DayCompletion? {
+    val complete = completedDates()
+    val end = complete.filter { it <= today.toString() }.maxOrNull() ?: return null
+    if (end >= today.minusDays(1).toString() || (acknowledged != null && end <= acknowledged)) return null
+    return DayCompletion(end, complete.streakThrough(LocalDate.parse(end)))
+}
+
+internal fun isWeeklyMilestone(streak: Int) = streak == 1000 || (streak in 7..999 && streak % 7 == 0)
+
 internal data class DayCompletion(val date: String, val streak: Int)
 internal data class DayBloom(val progress: Animatable<Float, AnimationVector1D>, val streak: Int)
 
 @Composable
-internal fun rememberDayCelebration(date: String?, completions: Flow<DayCompletion>): DayBloom? {
+internal fun rememberDayCelebration(date: String?, completions: Flow<DayCompletion>, onMilestone: (Int) -> Unit): DayBloom? {
     var animation by remember(date) { mutableStateOf<DayBloom?>(null) }
+    val milestone by rememberUpdatedState(onMilestone)
     LaunchedEffect(date, completions) {
         if (date != null) completions.filter { it.date == date }.collectLatest { completion ->
+            if (isWeeklyMilestone(completion.streak)) {
+                milestone(completion.streak)
+                return@collectLatest
+            }
             val progress = Animatable(0f)
             animation = DayBloom(progress, completion.streak)
             try {
@@ -76,23 +100,25 @@ internal fun rememberDayCelebration(date: String?, completions: Flow<DayCompleti
 }
 
 @Composable
-internal fun DayThanksHeading(title: String, earned: Boolean, streak: Int, animation: Animatable<Float, AnimationVector1D>?, modifier: Modifier) {
+internal fun DayThanksHeading(title: String, earned: Boolean, streak: Int, animation: Animatable<Float, AnimationVector1D>?,
+    modifier: Modifier, showFlower: Boolean, flying: Boolean, onFlowerPosition: (Rect) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(modifier, contentAlignment = Alignment.CenterStart) {
-        if (earned || streak > 0) {
+        if (showFlower) {
             Row(
-                Modifier.background(colors.secondaryContainer, RoundedCornerShape(24.dp))
-                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+                Modifier.background(if (earned || streak > 0) colors.secondaryContainer else colors.background, RoundedCornerShape(24.dp))
+                    .semantics { liveRegion = LiveRegionMode.Polite }
                     .padding(start = 4.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                BloomingFlower(
+                FriendlyFlower(
                     progress = { FastOutSlowInEasing.transform(((animation?.value ?: 1f) / .29f).coerceAtMost(1f)) },
-                    modifier = Modifier.size(44.dp)
+                    flying = flying, onPosition = onFlowerPosition
                 )
                 Column(Modifier.padding(vertical = 4.dp)) {
-                    Text(if (earned) "Thanks for checking in!" else title, color = colors.onSecondaryContainer,
+                    Text(if (earned) "Thanks for checking in!" else title,
+                        color = if (earned || streak > 0) colors.onSecondaryContainer else colors.primary,
                         fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     if (streak > 0) {
                         Row(verticalAlignment = Alignment.CenterVertically,

@@ -15,7 +15,8 @@ data class Day(@PrimaryKey val date: String, val work: Boolean? = null, val soci
     val household: Boolean? = null, val wellbeing: Int? = null, val impact: String? = null,
     val context: Set<String> = emptySet(),
     val at: String = now(), val zone: String = zoneNow(), val noRests: Boolean? = null,
-    val stress: Int? = null, val caffeineTimes: Set<String>? = null, val alcoholTimes: Set<String>? = null)
+    val stress: Int? = null, val caffeineTimes: Set<String>? = null, val alcoholTimes: Set<String>? = null,
+    val comment: String? = null)
 
 @Entity(tableName = "checks", primaryKeys = ["date","slot"])
 data class Check(val date: String, val slot: String, val energy: Int? = null, val sleep: Int? = null,

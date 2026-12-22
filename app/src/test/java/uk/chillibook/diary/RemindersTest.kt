@@ -9,6 +9,14 @@ class RemindersTest {
     private val london = ZoneId.of("Europe/London")
     private fun now(value: String) = java.time.LocalDateTime.parse(value).atZone(london)
 
+    @Test fun dailyReminderVariesByDateAndSlot() {
+        val start = now("2026-12-29T08:00").toLocalDate()
+        val styles = (0L..12L).map { reminderStyle(start.plusDays(it)) }
+        assertEquals(7, styles.map { it.accent }.distinct().size)
+        assertTrue((styles + styles.first()).zipWithNext().all { (first, next) -> first.accent != next.accent })
+        assertEquals(26, styles.flatMap { listOf(it.line("am"), it.line("pm")) }.distinct().size)
+    }
+
     @Test fun optOutIsIndependent() {
         assertNull(Reminders.minute(Prefs(), "am"))
         assertNull(Reminders.minute(Prefs(), "pm"))
@@ -34,6 +42,10 @@ class RemindersTest {
 
     @Test fun anyAnswerInSlotCountsIncludingNoAndSymptoms() {
         val date = "2026-11-18"
+        val comment = Diary(days = listOf(Day(date, comment = "Quiet day")))
+        assertTrue(comment.answeredReminder(date, "pm"))
+        assertFalse(comment.answeredReminder(date, "am"))
+        assertFalse(Day(date, comment = " ").hasEveningAnswer())
         val morning = Diary(checks = listOf(Check(date, "am", symptoms = mapOf("Headache" to 0))))
         assertTrue(morning.answeredReminder(date, "am"))
         assertFalse(morning.answeredReminder(date, "pm"))

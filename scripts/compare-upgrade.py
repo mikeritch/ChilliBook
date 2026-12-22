@@ -7,11 +7,11 @@ from pathlib import Path
 def normalized(path, *, candidate=False):
     with path.open(encoding="utf-8") as stream:
         data = json.load(stream)
-    if data.get("format") != "ChilliBook" or data["version"] not in range(1, 12):
+    if data.get("format") != "ChilliBook" or data["version"] not in range(1, 13):
         raise ValueError("Unsupported rehearsal export")
     version = data["version"]
-    if candidate and version != 11:
-        raise ValueError("Expected a format 11 export from the updated app")
+    if candidate and version != 12:
+        raise ValueError("Expected a format 12 export from the updated app")
     if version < 3:
         del data["episodes"]
         for day in data["days"]:
@@ -49,6 +49,8 @@ def normalized(path, *, candidate=False):
             for field in ("stress", "caffeineTimes", "alcoholTimes"):
                 day[field] = None
     for day in data["days"]:
+        if version < 12:
+            day["comment"] = None
         for field in ("caffeineTimes", "alcoholTimes"):
             if day[field] is not None:
                 day[field].sort()
@@ -60,7 +62,7 @@ def normalized(path, *, candidate=False):
     for reading in data["wearable"]:
         reading.setdefault("sleepPeriods", None)
         reading.setdefault("stepHours", None)
-    data["version"] = 11
+    data["version"] = 12
     for table, keys in {"days": ("date",), "checks": ("date", "slot"),
                         "activities": ("id",), "courses": ("id",),
                         "regimens": ("id",), "doses": ("id",), "wearable": ("date",)}.items():
