@@ -65,6 +65,19 @@ private fun Set<String>.streakThrough(end: LocalDate): Int {
     return count
 }
 
+internal fun Diary.longestRecentlyEndedStreak(today: LocalDate): DayCompletion? {
+    val complete = completedDates()
+    // Yesterday can still be part of the current streak. Scan newest first to break ties.
+    var longest: DayCompletion? = null
+    for (age in 2L..30L) {
+        val end = today.minusDays(age)
+        if (end.toString() !in complete || end.plusDays(1).toString() in complete) continue
+        val length = complete.streakThrough(end)
+        if (length > (longest?.streak ?: 0)) longest = DayCompletion(end.toString(), length)
+    }
+    return longest
+}
+
 internal fun Diary.endedStreak(today: LocalDate, acknowledged: String?): DayCompletion? {
     val complete = completedDates()
     val end = complete.filter { it <= today.toString() }.maxOrNull() ?: return null
@@ -78,13 +91,13 @@ internal data class DayCompletion(val date: String, val streak: Int)
 internal data class DayBloom(val progress: Animatable<Float, AnimationVector1D>, val streak: Int)
 
 @Composable
-internal fun rememberDayCelebration(date: String?, completions: Flow<DayCompletion>, onMilestone: (Int) -> Unit): DayBloom? {
+internal fun rememberDayCelebration(date: String?, completions: Flow<DayCompletion>, onMilestone: (DayCompletion) -> Unit): DayBloom? {
     var animation by remember(date) { mutableStateOf<DayBloom?>(null) }
     val milestone by rememberUpdatedState(onMilestone)
     LaunchedEffect(date, completions) {
         if (date != null) completions.filter { it.date == date }.collectLatest { completion ->
             if (isWeeklyMilestone(completion.streak)) {
-                milestone(completion.streak)
+                milestone(completion)
                 return@collectLatest
             }
             val progress = Animatable(0f)

@@ -197,7 +197,7 @@ private fun DiaryHome(vm: DiaryViewModel, localDay: String, target: ReminderTarg
         tab == "Today" && detail == null -> date
         else -> null
     }
-    var bigBloom by remember(localDay, checkInDate, vm.resetGeneration) { mutableStateOf<Int?>(null) }
+    var bigBloom by remember(localDay, checkInDate, vm.resetGeneration) { mutableStateOf<DayCompletion?>(null) }
     var flowerBounds by remember { mutableStateOf(Rect.Zero) }
     val celebration = key(localDay, vm.resetGeneration) {
         rememberDayCelebration(checkInDate, vm.dayCompletions) { bigBloom = it }
@@ -297,7 +297,8 @@ private fun DiaryHome(vm: DiaryViewModel, localDay: String, target: ReminderTarg
             }
             val milestone = bigBloom
             if (milestone != null && flowerBounds != Rect.Zero) {
-                StreakCelebration(milestone, flowerBounds, onFinished = { bigBloom = null })
+                StreakCelebration(milestone.streak, flowerBounds, onFinished = { bigBloom = null },
+                    endedOn = milestone.date.takeUnless { it == checkInDate }?.let(LocalDate::parse))
             } else if (earned && celebration != null) {
                 DayCelebrationBurst({ celebration.progress.value }, celebration.streak, Modifier.matchParentSize())
             }

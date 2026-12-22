@@ -7,7 +7,7 @@
 **Over USB.** Enable USB debugging and authorise the computer on the phone. Place the signed APK beside [Install ChilliBook.command](<release/Install ChilliBook.command>) and double-click the command on macOS. With Android SDK Platform-Tools on your path, you can also run the following from the project root.
 
 ```sh
-adb -d install -r release/ChilliBook-1.19.apk
+adb -d install -r release/ChilliBook-1.19.1.apk
 ```
 
 ## Back up or move the diary
@@ -28,12 +28,16 @@ Starting with updates launched from 1.17, ChilliBook verifies a private backup b
 apk=app/build/outputs/apk/release/app-release.apk
 apksigner verify --print-certs "$apk"
 aapt dump badging "$apk" | head -1
-version=1.19  # set to the version you just built
+version=1.19.1  # set to the version you just built
 cp "$apk" "release/ChilliBook-$version.apk"
 git tag "v$version"
 git push origin HEAD "v$version"
 gh release create "v$version" "release/ChilliBook-$version.apk" --verify-tag --generate-notes --latest
 ```
+
+## Release 1.19.1
+
+Open Today to celebrate your longest streak that ended in the last 30 days, even if you’ve already started a new one. The flower shows the dates of that streak once. Your current streak continues as usual.
 
 ## Release 1.19
 

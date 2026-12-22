@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -45,8 +47,18 @@ internal fun StreakCelebration(
     streak: Int,
     target: Rect,
     onFinished: () -> Unit,
+    endedOn: LocalDate? = null,
     modifier: Modifier = Modifier
 ) {
+    val message = when {
+        endedOn == null -> "$streak days in a row!\nWell done for making time for yourself."
+        streak == 1 -> "You made time for both check-ins on ${endedOn.format(DateTimeFormatter.ofPattern("d MMM"))}. Well done!"
+        else -> {
+            val start = endedOn.minusDays(streak - 1L)
+            val date = DateTimeFormatter.ofPattern(if (start.year == endedOn.year) "d MMM" else "d MMM yyyy")
+            "${start.format(date)} – ${endedOn.format(date)}\nYou checked in $streak days in a row. Well done!"
+        }
+    }
     val time = remember(streak) { Animatable(0f) }
     val finish by rememberUpdatedState(onFinished)
     val accessibility = LocalAccessibilityManager.current
@@ -72,8 +84,7 @@ internal fun StreakCelebration(
             modifier = Modifier.matchParentSize(),
             content = {
                 Text(
-                    if (streak == 1) "You made time for both check-ins. Well done!"
-                    else "$streak days in a row!\nWell done for making time for yourself.",
+                    message,
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         .background(colors.surface, RoundedCornerShape(24.dp))
                         .padding(horizontal = 18.dp, vertical = 12.dp),

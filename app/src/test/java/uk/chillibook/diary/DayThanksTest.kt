@@ -7,6 +7,36 @@ import org.junit.Test
 import java.time.LocalDate
 
 class DayThanksTest {
+    private val today = LocalDate.of(2026, 11, 24)
+
+    private fun completedDaysAgo(vararg runs: IntRange): Diary {
+        val dates = runs.flatMap { run -> run.map { today.minusDays(it.toLong()).toString() } }
+        return Diary(
+            checks = dates.map { Check(it, "am", energy = 2) },
+            days = dates.map { Day(it, social = false) }
+        )
+    }
+
+    @Test fun recentStreakUsesTheEndDateForTheThirtyDayLimit() {
+        val diary = completedDaysAgo(2..4, 30..39)
+        assertEquals(DayCompletion(today.minusDays(30).toString(), 10), diary.longestRecentlyEndedStreak(today))
+        assertEquals(DayCompletion(today.minusDays(2).toString(), 3), diary.longestRecentlyEndedStreak(today.plusDays(1)))
+    }
+
+    @Test fun equalFinishedRunsPreferTheMostRecentAfterOneMissedDay() {
+        val diary = completedDaysAgo(6..8, 2..4)
+        assertEquals(DayCompletion(today.minusDays(2).toString(), 3), diary.longestRecentlyEndedStreak(today))
+    }
+
+    @Test fun runningStreakIsExcludedWhetherTodayIsPartialOrComplete() {
+        val diary = completedDaysAgo(1..8, 10..12)
+        val partial = diary.copy(checks = diary.checks + Check(today.toString(), "am", energy = 1))
+        val expected = DayCompletion(today.minusDays(10).toString(), 3)
+        assertEquals(expected, partial.longestRecentlyEndedStreak(today))
+        assertEquals(expected, completedDaysAgo(0..8, 10..12).longestRecentlyEndedStreak(today))
+        assertEquals(null, completedDaysAgo(1..40).longestRecentlyEndedStreak(today))
+    }
+
     @Test fun endedStreakWaitsForAFullGapAndHonoursPreviousCelebration() {
         val end = LocalDate.of(2026, 11, 24)
         val dates = (0L..13L).map { end.minusDays(it).toString() }

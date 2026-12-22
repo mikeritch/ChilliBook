@@ -84,6 +84,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val EARNED_ON = "earned_on"
         const val LAST_STREAK_END = "last_streak_end"
+        const val REVIEWED_RECENT_STREAKS = "reviewed_recent_streaks"
         val openModels = mutableSetOf<DiaryViewModel>()
         var wearableJob: Job? = null
         var lastWearableRefresh: Long? = null
@@ -262,7 +263,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
                 committed = written
                 if (replace) {
                     showWearable(written.wearable)
-                    clearRewards()
+                    clearRewards(keepReview = true)
                     // A restored diary may contain a long-past streak. Start with the next new gap.
                     val ended = written.endedStreak(LocalDate.now(), null)
                     if (ended != null) rewards.edit().putString(LAST_STREAK_END, ended.date).apply()
@@ -297,16 +298,25 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    private fun clearRewards() {
-        rewards.edit().clear().apply()
+    private fun clearRewards(keepReview: Boolean = false) {
+        val reviewed = keepReview && rewards.getBoolean(REVIEWED_RECENT_STREAKS, false)
+        rewards.edit().clear().putBoolean(REVIEWED_RECENT_STREAKS, reviewed).apply()
         openModels.forEach { it.celebrationDay = null }
     }
 
-    internal fun takeFinishedStreak(today: LocalDate): Int? {
+    internal fun takeFinishedStreak(today: LocalDate): DayCompletion? {
         if (pendingRestore || resetting) return null
+        if (!rewards.getBoolean(REVIEWED_RECENT_STREAKS, false)) {
+            if (committed.checks.isEmpty() && committed.doses.isEmpty()) return null
+            val best = committed.longestRecentlyEndedStreak(today)
+            // Older runs have all been considered, including shorter ones that ended more recently.
+            rewards.edit().putBoolean(REVIEWED_RECENT_STREAKS, true)
+                .putString(LAST_STREAK_END, today.minusDays(2).toString()).apply()
+            return best
+        }
         val ended = committed.endedStreak(today, rewards.getString(LAST_STREAK_END, null)) ?: return null
         rewards.edit().putString(LAST_STREAK_END, ended.date).apply()
-        return ended.streak
+        return ended
     }
 
     fun edit(transform: (Diary) -> Diary) = editCheckIn(null, transform)
