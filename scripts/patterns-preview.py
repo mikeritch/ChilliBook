@@ -83,10 +83,65 @@ def generate(end):
                            workPin=None, activityPins={}, hiddenActivityTags=[]))
 
 
+def add_combinations(diary):
+    rng = Random(119)
+    rest_dates = set()
+    shopping = []
+    for entry in diary["activities"]:
+        if entry["restKind"]:
+            rest_dates.add(entry["date"])
+            kind = rng.choice(["Rest", "Nap"])
+            entry.update(tags=[kind], restKind=kind,
+                         restEnergy=rng.choice(["Lower", "About the same", "Higher"]),
+                         duration=rng.choice(["15–29 min", "30–59 min", "1 hr or more"]))
+            continue
+        group, tag = entry["tags"]
+        if tag == "Shopping":
+            shopping.append(date.fromisoformat(entry["date"]))
+        entry.update(effort=rng.choice(["Light", "Moderate", "High"]),
+                     demands=rng.choice([["Physical", "Upright"], ["Sensory"], ["Thinking"]]))
+        if group == "Work":
+            entry["workLength"] = rng.choice(["Part day", "Full day"])
+        else:
+            entry.update(duration=rng.choice(["Under 15 min", "15–60 min", "Over an hour"]),
+                         worth=rng.choice(["Yes", "Mixed", "No"]))
+
+    for day in diary["days"]:
+        if day["date"] not in rest_dates and rng.random() < .8:
+            day["noRests"] = True
+        day.update(stress=rng.choice([None, 0, 1, 2, 3, 4]),
+                   caffeineTimes=rng.choice([None, [], ["Morning"], ["Morning", "Afternoon"], ["Evening"]]),
+                   alcoholTimes=rng.choice([None, [], [], [], ["Afternoon"], ["Evening"]]))
+
+    checks = {}
+    for check in diary["checks"]:
+        checks[date.fromisoformat(check["date"]), check["slot"]] = check
+        if rng.random() < .8:
+            check["symptoms"]["Heavy fatigue"] = rng.randrange(4)
+        if rng.random() < .6:
+            check["symptoms"]["Dizzy when upright"] = rng.randrange(4)
+
+    # Similar first mornings in both groups. Give the second morning priority
+    # when consecutive shopping dates share a follow-up.
+    for i, day in enumerate(shopping):
+        if evening := checks.get((day, "pm")):
+            evening["symptoms"]["Brain fog"] = rng.choice([2, 3]) if i % 2 else 1
+        if first := checks.get((day + timedelta(days=1), "am")):
+            first["energy"] = rng.choice([0, 1]) if i % 4 in (1, 2) else rng.choice([2, 3])
+    for i, day in enumerate(shopping):
+        if second := checks.get((day + timedelta(days=2), "am")):
+            low = (i % 2 == 1) != (i % 12 in (4, 9))
+            second["energy"] = rng.choice([0, 1]) if low else rng.choice([2, 3, 4])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--end", type=date.fromisoformat, required=True)
+    parser.add_argument("--combined", action="store_true", help="Include overlapping factors and delayed outcomes")
     args = parser.parse_args()
+    diary = generate(args.end)
+    if args.combined:
+        add_combinations(diary)
     with args.output.open("x", encoding="utf-8") as stream:
-        json.dump(generate(args.end), stream, indent=2)
+        json.dump(diary, stream, indent=2)

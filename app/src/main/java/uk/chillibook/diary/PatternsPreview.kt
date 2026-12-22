@@ -24,6 +24,7 @@ import java.time.LocalDate
 
 private enum class Topic(val title: String, val icon: Int) {
     Home("Patterns", R.drawable.diary_plot),
+    Connections("Connections", R.drawable.diary_bloom),
     Energy("Energy", R.drawable.diary_spark),
     Activities("Activities", R.drawable.diary_sprout),
     Symptoms("Symptoms", R.drawable.cloud),
@@ -58,6 +59,14 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
     var medSymptom by rememberSaveable { mutableStateOf<String?>(null) }
     var medDay by rememberSaveable { mutableStateOf<String?>(null) }
     var chosenSymptom by rememberSaveable { mutableStateOf<String?>(null) }
+    var activityScope by rememberSaveable { mutableStateOf<String?>(null) }
+    if (topic == Topic.Connections) {
+        ConnectionsScreen(index, start, end, first, today, activityScope,
+            { from, to -> start = from; end = to }, openDate) {
+            topic = if (activityScope == null) Topic.Home else Topic.Activities
+        }
+        return
+    }
     when (more) {
         More.Original -> Column {
             OutlinedButton(back, Modifier.padding(horizontal = 16.dp)) { Text("‹  Return to preview") }
@@ -91,6 +100,7 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                 PatternsRange(start, end, first, today) { from, to -> start = from; end = to }
                 key(if (topic == Topic.Activities || topic == Topic.Symptoms) null else start to end) {
                     when (topic) {
+                        Topic.Connections -> Unit
                         Topic.Home -> {
                             val note = trend?.note ?: workFinding(work) ?: energyFinding(days)
                             Panel(lerp(colors.surface, colors.primaryContainer, .25f)) {
@@ -110,6 +120,10 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                             Text("Explore", Modifier.semantics { heading() }, style = type.headlineSmall,
                                 fontFamily = FontFamily.Serif)
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                TopicLink(Topic.Connections, "What changes when things overlap?", colors.tertiaryContainer) {
+                                    activityScope = null
+                                    topic = Topic.Connections
+                                }
                                 TopicLink(Topic.Activities, "That evening and the next two mornings", colors.primaryContainer) { topic = Topic.Activities }
                                 TopicLink(Topic.Symptoms, "How symptoms changed through the day", colors.tertiaryContainer) { topic = Topic.Symptoms }
                                 if (diary.wearable.any { it.sleepMinutes != null })
@@ -135,7 +149,10 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                             }
                             DayReadings(days.filter { it.am != null || it.pm != null }, end, openDate)
                         }
-                        Topic.Activities -> ActivityLens(index, days, start, end, openDate) { more = More.Frequency }
+                        Topic.Activities -> ActivityLens(index, days, start, end, openDate, connections = {
+                            activityScope = it
+                            topic = Topic.Connections
+                        }) { more = More.Frequency }
                         Topic.Symptoms -> {
                             SymptomLens(index, start, end, openDate) { chosenSymptom = it }
                             PatternsLink("Explore severity over time") { more = More.Severity }

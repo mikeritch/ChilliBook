@@ -22,7 +22,7 @@ private val fullDay = DateTimeFormatter.ofPattern("EEE d MMM yyyy")
 
 @Composable
 internal fun ActivityLens(index: PatternIndex, days: List<EnergyDay>, start: LocalDate, end: LocalDate,
-    onDate: (String) -> Unit, frequency: () -> Unit) {
+    onDate: (String) -> Unit, connections: (String) -> Unit, frequency: () -> Unit) {
     val dates = remember(index, start, end) {
         index.activityFrequency(start, end).cells.mapValues { (_, cells) -> cells.flatMap { it.dates }.toSet() }
             .filterValues { it.isNotEmpty() }
@@ -39,6 +39,7 @@ internal fun ActivityLens(index: PatternIndex, days: List<EnergyDay>, start: Loc
     PatternMenu(name, names, { selected = names[it] })
     val dips = delayedDips(paired)
     PatternNote(followUpFinding(rows))
+    PatternsLink("Explore connections · $name") { connections(name) }
     if (dips.isNotEmpty()) {
         var show by rememberSaveable(name, start, end) { mutableStateOf(false) }
         FilledTonalButton({ show = !show }, Modifier.fillMaxWidth()) {
@@ -79,7 +80,7 @@ private fun barColor(i: Int) = with(MaterialTheme.colorScheme) {
 }
 
 @Composable
-private fun FindingBar(label: String, hits: Int, total: Int, color: Color, selected: Boolean, click: () -> Unit) {
+internal fun FindingBar(label: String, hits: Int, total: Int, color: Color, selected: Boolean, click: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
         .background(if (selected) color.copy(alpha = .1f) else Color.Transparent)

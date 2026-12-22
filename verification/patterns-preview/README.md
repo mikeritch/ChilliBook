@@ -40,3 +40,19 @@ The sentences are rule-based and calculated locally. They describe the saved ent
 ## Before release
 
 Keep the preview separate until the owner reviews it. The older frequency, severity, sleep-stage and medication detail screens still use their existing navigation. Unify those back labels, keep the chosen filters through every drill-down, and show an explicit comparison against a second user-selected range. Check sparse and irregular real-world logging, long histories, dark mode and TalkBack before promoting the design. No release, database migration or model installation is part of this preview.
+
+## Connections preview
+
+Open **Patterns → Connections**, choose a period, then choose All days, an activity or a recorded context. The first cards show repeated differences. Tap one to check it or use **Make a comparison** to investigate a different question. **Activities → Explore connections** starts with the activity already selected.
+
+Try **90 days → Shopping → Brain fog · evening**. The 120-day demonstration diary deliberately includes similar first mornings but very different second mornings. A stronger symptom means moderate or strong, compared with mild or explicitly absent. Missing severity is unknown. Tap a bar for the underlying dates, including exceptions, and open any of them in History. The panel comparing both mornings uses a common subset so the groups stay the same as time passes. The optional starting-energy filter picks the rating with the best coverage in both groups before looking at the outcome.
+
+The preview checks different combinations of activities, prior-day answers, stress, demands, effort, rest timing and repetition, drink timing, sleep, steps, symptoms, morning energy and other diary answers. It can describe the same evening, the following three mornings, delayed dips, recovery, waking refreshed, wellbeing and symptom severity. Manually comparing recorded medication doses excludes assumed doses. An unlogged activity is identified as unlogged. A day without recorded activities is excluded from comparisons of individual activity tags.
+
+These are local descriptions of diary entries. Automatic cards require a gap of at least 25 percentage points, at least four dates per group and the same direction in both chronological halves of matched entries with at least two dates per group in each half. Activity-specific suggestions on All days use stricter cutoffs. The thresholds are exploratory design choices. Checking many combinations can produce chance findings. The app does not establish causes, estimate treatment effects or generate advice. On short ranges it shows individual examples separately.
+
+To reproduce the synthetic dataset, run the following once with a fresh output path. Restore it only into the isolated test diary. The original fixture is still available by omitting `--combined`.
+
+```sh
+python3 scripts/patterns-preview.py /private/tmp/connections-preview.json --combined --end 2026-12-22
+```
