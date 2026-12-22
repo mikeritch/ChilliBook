@@ -48,6 +48,7 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
     var more by rememberSaveable { mutableStateOf(if (course == null) null else More.Treatment) }
     val states = rememberSaveableStateHolder()
     val days = remember(index, start, end) { index.energyDays(start, end) }
+    val reflection = remember(index, days) { index.weeklyReflection(days) }
     val trend = remember(days) { energyTrend(days) }
     val work = remember(days, index) { index.workComparison(days) }
     val home = { more = null; topic = Topic.Home }
@@ -110,8 +111,18 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                                     else -> trend.note
                                 }
                                 Panel(lerp(colors.surface, colors.primaryContainer, .25f)) {
-                                    Text("Your energy", style = type.headlineSmall, fontFamily = FontFamily.Serif)
-                                    Text(note, style = type.bodyLarge)
+                                    Text(if (reflection == null) "Your energy" else "Your week",
+                                        Modifier.semantics { heading() }, style = type.headlineSmall, fontFamily = FontFamily.Serif)
+                                    if (reflection == null) Text(note, style = type.bodyLarge)
+                                    else {
+                                        reflection.paragraphs.forEach { Text(it, style = type.bodyLarge) }
+                                        reflection.question?.let { question ->
+                                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                Image(painterResource(R.drawable.diary_bloom), null, Modifier.size(28.dp))
+                                                Text(question, Modifier.weight(1f), style = type.bodyLarge, color = colors.primary)
+                                            }
+                                        }
+                                    }
                                     PatternsEnergy(index, start, end, weekly, openDate, todayScreen)
                                     if (days.any { it.pm != null || it.am != null }) {
                                         FilledTonalButton({ topic = Topic.Energy }, Modifier.fillMaxWidth()) {
@@ -146,9 +157,9 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                                     Text(trend.note)
                                     GroupBars(trend.groups, openDate)
                                     Text("Tap a bar to see the entries for those dates.", style = type.bodySmall)
-                                } else PatternNote(energyFinding(days))
+                                } else if (reflection == null) PatternNote(energyFinding(days))
                                 if (work.any { it.days.isNotEmpty() }) {
-                                    WorkdayPanel(work, openDate)
+                                    WorkdayPanel(work, openDate, days.size == 7)
                                 }
                                 DayReadings(days.filter { it.am != null || it.pm != null }, end, openDate)
                             }
@@ -199,7 +210,7 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
 }
 
 @Composable
-private fun WorkdayPanel(work: List<FindingGroup>, onDate: (String) -> Unit) {
+private fun WorkdayPanel(work: List<FindingGroup>, onDate: (String) -> Unit, singleWeek: Boolean) {
     val starts = energyLabels.indices.filter { level -> equalStarts(work, level).all { it.days.isNotEmpty() } }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val level = selected?.takeIf { it in starts }
@@ -214,6 +225,7 @@ private fun WorkdayPanel(work: List<FindingGroup>, onDate: (String) -> Unit) {
         val finding = workFinding(groups)
         Text(when {
             level == 0 -> "Very low is the lowest option, so these days can’t show a further drop."
+            singleWeek -> "The bars show which days you had less energy by evening. Tap either bar to see the dates."
             groups.any { it.days.size < 4 } -> "There aren’t enough workdays or days off to compare yet."
             finding == null -> "Your energy fell about as often on workdays as on days off."
             level == null -> finding
@@ -222,7 +234,7 @@ private fun WorkdayPanel(work: List<FindingGroup>, onDate: (String) -> Unit) {
                 if (groups.first().fraction > groups.last().fraction) "on workdays." else "on days off."
         })
         key(level) { GroupBars(groups, onDate) }
-        Text("These days have morning and evening energy entries and a work answer. Tap a bar to see the dates.",
+        if (!singleWeek) Text("These days have morning and evening energy entries and a work answer. Tap a bar to see the dates.",
             style = MaterialTheme.typography.bodySmall)
     }
 }
