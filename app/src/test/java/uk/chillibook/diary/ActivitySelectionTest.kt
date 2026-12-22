@@ -28,6 +28,21 @@ class ActivitySelectionTest {
         assertSame(diary, diary.restoreActivity(legacy.copy(worth = "No")))
     }
 
+    @Test fun hidingShoppingOnlyChangesTheCustomShortcutAndIsReversible() {
+        val custom = customActivityTag("Shopping")
+        val lower = customActivityTag("shopping")
+        val pin = ActivitySetup(effort = "Light", displayTag = custom)
+        val original = diary.copy(activities = listOf(
+            legacy.copy(tags = setOf("Shopping", custom)),
+            duplicate.copy(tags = setOf(lower))
+        ), prefs = Prefs(activityPins = mapOf(lower to pin)))
+        val hidden = original.setCustomActivityHidden(custom, true)
+        assertEquals(original.copy(prefs = original.prefs.copy(hiddenActivityTags = setOf(lower))), hidden)
+        assertEquals(listOf(custom), hidden.customActivityTags(listOf(lower)))
+        assertSame(hidden, hidden.setCustomActivityHidden("Shopping", true))
+        assertEquals(original, hidden.setCustomActivityHidden(lower, false))
+    }
+
     @Test fun frequencyCountsCustomSpellingVariantsOncePerDate() {
         val first = java.time.LocalDate.parse(date)
         val custom = ActivityEntry(date = date, tags = setOf(customActivityTag("Walk")))

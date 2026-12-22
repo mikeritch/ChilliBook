@@ -29,17 +29,19 @@ internal fun EveningActivities(diary: Diary, date: String, edit: DiaryEdit) {
     var removed by remember { mutableStateOf<ActivityEntry?>(null) }
     var feedback by remember { mutableStateOf<Pair<String, String>?>(null) }
     var custom by rememberSaveable { mutableStateOf(false) }
+    var managing by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var reviewTag by rememberSaveable { mutableStateOf<String?>(null) }
     var recentCustomTags by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
-    val customTags = (diary.activities.flatMap { it.tags } + diary.prefs.activityPins.values.mapNotNull { it.displayTag } + recentCustomTags)
-        .filter { it.startsWith(CUSTOM_ACTIVITY_PREFIX) }.distinctBy(::activityTagKey)
+    val customTags = diary.customActivityTags(recentCustomTags)
+    val visibleTags = customTags.filterNot { activityTagKey(it) in diary.prefs.hiddenActivityTags }
     val ordinary = entries.filter { !it.workSetup && it.restKind == null }
     val byTag = ordinary.flatMap { entry -> entry.tags.map { activityTagKey(it) to entry } }
         .groupBy({ it.first }, { it.second })
+    val everyday = otherTags.filter { it != "Quiet rest" }
     val presetsByGroup = categoryTags.mapValues { (group, tags) -> tags.filter { it != group } } +
-        ("Other" to otherTags.filter { it != "Quiet rest" } + customTags)
+        ("Other" to everyday + visibleTags)
     fun simpleEntry(tag: String) = byTag[activityTagKey(tag)]?.singleOrNull()?.takeIf { it.tags.size == 1 }
     fun showAction(group: String, message: String) {
         removed = null
@@ -54,7 +56,7 @@ internal fun EveningActivities(diary: Diary, date: String, edit: DiaryEdit) {
         removed = entry
     }
     fun add(group: String, tag: String) {
-        edit { it.addActivity(ActivityEntry(date = date, tags = setOf(tag))) }
+        edit { it.setCustomActivityHidden(tag, false).addActivity(ActivityEntry(date = date, tags = setOf(tag))) }
         feedback = null
         removed = null
     }
@@ -111,7 +113,15 @@ internal fun EveningActivities(diary: Diary, date: String, edit: DiaryEdit) {
                         symbol = if (!on) "+" else if (simple != null) "−" else "›",
                         accent = categoryAccent(group), remove = simple != null)
                 }
-                if (other) TextButton(onClick = { custom = !custom; name = "" }) { Text("Write your own") }
+            }
+            if (other) {
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = { custom = !custom; name = "" }) { Text("Write your own") }
+                    if (customTags.isNotEmpty()) {
+                        FilledTonalButton(onClick = { managing = true }) { Text("Manage") }
+                    }
+                }
             }
             if (other && custom) {
                 OutlinedTextField(name, { name = it.take(64) }, label = { Text("Activity name") },
@@ -119,7 +129,8 @@ internal fun EveningActivities(diary: Diary, date: String, edit: DiaryEdit) {
                 Row {
                     TextButton(enabled = name.isNotBlank(), onClick = {
                         val label = name.trim()
-                        val tag = presets.firstOrNull { tagLabel(it).equals(label, ignoreCase = true) } ?: customActivityTag(label)
+                        val tag = (everyday + customTags)
+                            .firstOrNull { tagLabel(it).equals(label, ignoreCase = true) } ?: customActivityTag(label)
                         if (entries.any { it.hasActivityTag(tag) })
                             showAction(group, "${tagLabel(tag)} is already selected")
                         else add(group, tag)
@@ -142,6 +153,10 @@ internal fun EveningActivities(diary: Diary, date: String, edit: DiaryEdit) {
             key(entry.id) { ActivityDetails(entry, group, diary.prefs, edit) }
         }
     }
+    if (managing) {
+        ManageCustomActivities(customTags, diary.prefs.hiddenActivityTags, edit) { managing = false }
+    }
+    // Removed shortcuts still have an Edit button on dates where they were logged.
     val inlineEntries = presetsByGroup.values.flatten().mapNotNull(::simpleEntry).toSet()
     val legacy = ordinary.filter { it !in inlineEntries && "Quiet rest" !in it.tags && it.tags.none { tag -> tag in categoryTags.getValue("Work") } }
     if (legacy.isNotEmpty()) {
@@ -165,6 +180,37 @@ internal fun EveningActivities(diary: Diary, date: String, edit: DiaryEdit) {
                 }
             } }, confirmButton = { TextButton(onClick = { editingId = null }) { Text("Done") } })
     }
+}
+
+@Composable
+private fun ManageCustomActivities(tags: List<String>, hidden: Set<String>, edit: DiaryEdit, close: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Custom activities") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Remove shortcuts from Other activities and restore them here anytime. Your entries and pins stay saved.")
+                tags.sortedBy(::activityTagKey).forEach { tag ->
+                    val removed = activityTagKey(tag) in hidden
+                    val action = if (removed) "Restore" else "Remove"
+                    val label = tagLabel(tag)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        FilledTonalButton(
+                            onClick = { edit { it.setCustomActivityHidden(tag, !removed) } },
+                            modifier = Modifier.semantics { contentDescription = "$action $label" },
+                            colors = if (removed) ButtonDefaults.filledTonalButtonColors()
+                                else ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer)
+                        ) { Text(action) }
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(onClick = close) { Text("Done") } }
+    )
 }
 
 @Composable

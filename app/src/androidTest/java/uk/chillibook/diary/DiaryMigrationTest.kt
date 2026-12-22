@@ -215,6 +215,31 @@ class DiaryMigrationTest {
         }
     }
 
+    @Test fun populatedV12KeepsMixedHistoryWhenCustomTagIsHiddenAndReopened() = runBlocking {
+        val date = "2026-11-28"
+        val day = Day(date, work = false, comment = "Short trip")
+        val mixed = ActivityEntry("a", date, setOf("Other · Shopping", "Walking"),
+            worth = "No", at = day.at, zone = day.zone)
+        val shopping = mixed.copy(id = "b", tags = setOf("Shopping"), worth = null)
+        val original = Diary(days = listOf(day), activities = listOf(mixed, shopping),
+            prefs = Prefs(theme = "dark", morningReminder = 480))
+        createReleasedDatabase(12).use { db ->
+            db.execSQL("INSERT INTO days (date,work,context,at,zone,comment) VALUES (?,0,'[]',?,?,?)",
+                arrayOf(date, day.at, day.zone, day.comment))
+            db.execSQL("INSERT INTO prefs (id,theme,morningReminder) VALUES (1,'dark',480)")
+            db.execSQL("""INSERT INTO activities (id,date,tags,demands,worth,at,zone)
+                VALUES ('a',?,'["Other · Shopping","Walking"]','[]','No',?,?),
+                       ('b',?,'["Shopping"]','[]',NULL,?,?)""",
+                arrayOf(date, day.at, day.zone, date, day.at, day.zone))
+        }
+        val updated = original.copy(prefs = original.prefs.copy(hiddenActivityTags = setOf("Other · shopping")))
+        Storage(context, file).use { store ->
+            assertEquals(original, store.read())
+            store.save(original, updated)
+        }
+        Storage(context, file).use { assertEquals(updated, it.read()) }
+    }
+
     private fun checkUpgrade(version: Int) = runBlocking {
         val at = "2026-11-18T16:02:12Z"
         val zone = "America/New_York"

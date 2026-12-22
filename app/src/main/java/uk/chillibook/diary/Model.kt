@@ -48,7 +48,8 @@ internal fun ActivitySetup.hasSupportedDetails(): Boolean =
 @Entity(tableName = "prefs")
 data class Prefs(@PrimaryKey val id: Int = 1, val theme: String = "system",
     val morningReminder: Int? = null, val eveningReminder: Int? = null, val workPin: WorkSetup? = null,
-    @ColumnInfo(defaultValue = "'{}'") val activityPins: Map<String, ActivitySetup> = emptyMap())
+    @ColumnInfo(defaultValue = "'{}'") val activityPins: Map<String, ActivitySetup> = emptyMap(),
+    @ColumnInfo(defaultValue = "'[]'") val hiddenActivityTags: Set<String> = emptySet())
 
 internal const val MAX_SLEEP_PHASES = 1440
 internal const val MAX_SLEEP_PERIODS = 48

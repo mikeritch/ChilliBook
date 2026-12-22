@@ -298,3 +298,9 @@ Room schema 12 adds a nullable comment to each day. Backup format 12 includes it
 Vary the notification accent and morning and evening messages by diary date. Keep Snooze 1 hour on scheduled reminders, including those that return after midnight.
 
 Celebrate a completed run once on returning to Today after a missed day. Show a bigger bloom at each full week and at 1,000 days. Let the flower return to the header, where a tap opens a brief message of encouragement. An incomplete today still allows the streak through yesterday.
+
+## Custom activity shortcuts · 1.20
+
+In Evening → Other activities → Manage, let people remove and restore individual write-in shortcuts. Keep recorded activities editable on their original dates, preserve pins, and leave History and Patterns unchanged. A custom Shopping shortcut and Household shopping remain separate. Writing the same name again brings back the shortcut.
+
+Room schema 13 and backup format 13 store hidden custom activity keys in preferences. Earlier diaries and backups start with no shortcuts hidden. Check an upgrade with both kinds of Shopping, then remove the custom shortcut, reopen and verify the original records and pins.

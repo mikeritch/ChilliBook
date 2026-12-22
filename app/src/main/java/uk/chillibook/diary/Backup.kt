@@ -162,7 +162,7 @@ object Backup {
     }
 
     fun encode(diary: Diary): String = obj(
-        "format" to "ChilliBook", "version" to 12,
+        "format" to "ChilliBook", "version" to 13,
         "days" to rows(diary.days) { d -> obj(
             "date" to d.date, "work" to d.work, "social" to d.social, "household" to d.household,
             "wellbeing" to d.wellbeing, "impact" to d.impact, "context" to set(d.context),
@@ -206,7 +206,8 @@ object Backup {
         "prefs" to obj("id" to diary.prefs.id, "theme" to diary.prefs.theme,
             "morningReminder" to diary.prefs.morningReminder, "eveningReminder" to diary.prefs.eveningReminder,
             "workPin" to diary.prefs.workPin?.let(::encodeWorkSetup),
-            "activityPins" to encodeActivityPins(diary.prefs.activityPins))
+            "activityPins" to encodeActivityPins(diary.prefs.activityPins),
+            "hiddenActivityTags" to set(diary.prefs.hiddenActivityTags))
     ).let { root ->
         Values().checkTree(root)
         root.toString(2).also { if (it.length > MAX_CHARACTERS) throw LimitExceeded() }
@@ -276,7 +277,7 @@ object Backup {
             result
         }
         val version = root.get("version") as Int
-        require(root.string("format") == "ChilliBook" && version in 1..12)
+        require(root.string("format") == "ChilliBook" && version in 1..13)
         val days = root.records("days", Day::date) {
             Day(date("date"), bool("work"), bool("social"), bool("household"), level("wellbeing", 0..4),
                 text("impact"), strings("context"), instant(), zone(),
@@ -330,7 +331,11 @@ object Backup {
                 morningReminder = if (version >= 2) level("morningReminder", 0..1439) else null,
                 eveningReminder = if (version >= 2) level("eveningReminder", 0..1439) else null,
                 workPin = if (version >= 5) optional("workPin")?.let { decodeWorkSetup(it as JSONObject) } else null,
-                activityPins = if (version >= 5) decodeActivityPins(getJSONObject("activityPins")) else emptyMap())
+                activityPins = if (version >= 5) decodeActivityPins(getJSONObject("activityPins")) else emptyMap(),
+                hiddenActivityTags = if (version < 13) emptySet() else strings("hiddenActivityTags").onEach { key ->
+                    require(key.startsWith(CUSTOM_ACTIVITY_PREFIX))
+                    require(key == activityTagKey(customActivityTag(key.removePrefix(CUSTOM_ACTIVITY_PREFIX))))
+                })
         }
         val diary = Diary(days, checks, activities, prefs)
         if (version < 7) return diary

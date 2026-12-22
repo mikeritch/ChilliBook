@@ -66,12 +66,12 @@ interface DiaryDao {
 }
 
 @Database(entities = [Day::class, Check::class, ActivityEntry::class, Prefs::class,
-    MedicationCourse::class, MedicationRegimen::class, MedicationDose::class, WearableReading::class], version = 12, exportSchema = true,
+    MedicationCourse::class, MedicationRegimen::class, MedicationDose::class, WearableReading::class], version = 13, exportSchema = true,
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = RemoveRetiredFields::class),
         AutoMigration(from = 3, to = 4, spec = RemoveSymptomPins::class), AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11),
-        AutoMigration(from = 11, to = 12)])
+        AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13)])
 @TypeConverters(ValueConverters::class)
 abstract class DiaryDatabase : RoomDatabase() {
     abstract fun diary(): DiaryDao
