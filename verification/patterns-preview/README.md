@@ -10,9 +10,9 @@ This is a local debug preview on `codex/patterns-preview`. It uses the diary ope
 
 ## Try these paths
 
-1. **Compare workdays and days off → All mornings → Low morning energy**. In this sample the difference is still visible after narrowing the comparison. Tap a bar and open one of the dates. This is a way to check one alternative explanation. Workload, sleep and other activities could still differ.
+1. Open the energy comparison, then choose **All mornings → Low morning energy** under workdays. In this sample the difference is still visible after narrowing the comparison. Tap a bar and open one of the dates. This is a way to check one alternative explanation. Workload, sleep and other activities could still differ.
 2. **Activities → Work → Shopping → See when energy dipped later**. On 12 December the evening entry was Medium. The following mornings were Low and Very low. Open the day and go back to pick up the same comparison. Look at [the dates](shopping-evidence.png) alongside [the original grid](before2.png).
-3. **Tap the date → 90 days → Apply**. [Compare the two halves](trend-details.png). Tap a week to inspect its daily readings. Pick From and To for any other span. The side arrows move through the diary. Try [52 days](custom52.png) and the [preceding 52 days](previous52.png).
+3. **Tap the date → 90 days → Apply**. Tap **Compare earlier and later weeks** to see the three 30-day periods. Tap a week to inspect its daily readings. Pick From and To for any other span. The side arrows move through the diary. Try [52 days](custom52.png) and the [preceding 52 days](previous52.png).
 4. Tap **Patterns** in the bottom bar to return to the overview with the same dates. In Activities, Symptoms and Sleep, open the calendar, timeline or sleep stages without leaving the page.
 
 ## Screen-by-screen decisions
@@ -33,7 +33,10 @@ This is a local debug preview on `codex/patterns-preview`. It uses the diary ope
 The sentences are rule-based and calculated locally. They describe the saved entries. They cannot establish a cause or predict a future crash. The cutoffs below are provisional design choices for this preview.
 
 - Energy uses known work status and paired morning and evening readings. It highlights a difference of at least 25 percentage points with at least four days in each group. Choosing a morning rating recalculates both groups.
-- From six weeks onwards the preview first checks for a difference of at least 20 percentage points in low evening readings between the two halves. Each half needs evening readings for at least half its days. This comparison says nothing about a steady week-by-week trend.
+- For a week, Connections shows up to two different sequences of events in date order. They must have an evening entry and both following mornings. The examples never share dates.
+- For three, four or five whole weeks, the overview compares the last week with each earlier week. It mentions a change if the share of low readings differs by at least 25 percentage points in the same direction each time.
+- For six weeks or longer, the overview divides the calendar into thirds. It compares the first and last thirds for a difference of at least 20 percentage points. It also checks whether the middle stands out by at least 25 points from both ends. The dates on the bars show the periods compared.
+- Each week or third needs readings on at least half its days. The app checks evenings first, then mornings. The workday comparison across time needs at least four workdays and four days off in each third. It appears when low evenings change by at least 25 points in one group and less than 15 in the other.
 - The main activity comparison requires the evening and both mornings to be inside the selected range. A delayed dip is highlighted when at least three complete dates went from medium or higher to low or very low two mornings later, representing at least two thirds of the eligible higher-energy evenings. The first morning tells us whether the dip was already visible. A user can see all activity dates, including incomplete ones.
 - The wearable comparisons split paired records at the lower median. Symptoms use only rated pairs for the morning versus evening sentence. Missing data never becomes an explicit No.
 
@@ -56,7 +59,7 @@ ChilliBook groups related observations when the entries support a second point. 
 - For work and housework or socialising, the app compares days with and without the activity on workdays. It checks those differences again on days off. Only known work answers count.
 - Sleep comparisons use evenings when both sleep duration and how refreshed you felt on waking are available.
 - An overnight comparison follows the same dates from evening to morning. A story about both mornings also needs both check-ins. At least three quarters of the original dates must remain, and the main finding must still hold for those dates.
-- The overview shows one comparison when two activities lead to exactly the same groups of dates and outcome. You can still select either activity yourself.
+- Connections combines matching observations about activities that share the same dates, such as work and meetings. When a second comparison covers only some of those days, the card can show both charts. You can still select either activity yourself.
 
 The preview checks different combinations of activities, prior-day answers, stress, demands, effort, rest timing and repetition, drink timing, sleep, steps, symptoms, morning energy and other diary answers. It can describe the same evening, the following three mornings, delayed dips, recovery, waking refreshed, wellbeing and symptom severity. Manually comparing recorded medication doses excludes assumed doses. An unlogged activity is identified as unlogged. A day without recorded activities is excluded from comparisons of individual activity tags.
 

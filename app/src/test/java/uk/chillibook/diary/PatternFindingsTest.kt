@@ -43,12 +43,29 @@ class PatternFindingsTest {
 
     @Test fun longerPeriodsChangeDirectionWithTheDataAndRequireCoverage() {
         val days = (0L..89L).map { EnergyDay(start.plusDays(it), null, if (it < 45) 3 else 1, null, null) }
-        val trend = eveningTrend(days)!!
+        val trend = energyTrend(days)!!
         assertTrue(trend.note.contains("more often"))
-        assertEquals(2, trend.groups.size)
-        assertTrue(trend.note.contains("19 November"))
-        assertTrue(eveningTrend(days.map { it.copy(pm = 4 - it.pm!!) })!!.note.contains("less often"))
-        assertNull(eveningTrend(days.map { if (it.pm == 1) it.copy(pm = null) else it }))
+        assertEquals(listOf(0, 15, 30), trend.groups.map { it.hits })
+        assertFalse(trend.note.contains("19 November"))
+        assertTrue(energyTrend(days.map { it.copy(pm = 4 - it.pm!!) })!!.note.contains("less often"))
+        assertNull(energyTrend(days.map { if (it.pm == 1) it.copy(pm = null) else it }))
+    }
+
+    @Test fun aWeekNamesTheActualPeakAndDoesNotInventMissingMornings() {
+        val days = (0L..6L).map { EnergyDay(start.plusDays(it), if (it == 1L) null else 1,
+            if (it == 1L) 3 else if (it == 2L) 1 else 0, null, null) }
+        assertTrue(energyFinding(days).contains("evening for energy was Tuesday"))
+        assertTrue(energyFinding(days).contains("every morning you recorded"))
+        assertFalse(energyFinding(days.map { it.copy(pm = 1) }).contains("Tuesday"))
+    }
+
+    @Test fun finalWeekMustDifferFromAllEarlierWeeksWithEnoughReadings() {
+        val days = (0L..27L).map { EnergyDay(start.plusDays(it), if (it >= 21L) 1 else 3, 2, null, null) }
+        val trend = requireNotNull(energyTrend(days))
+        assertTrue(trend.morning)
+        assertEquals(listOf(0, 0, 0, 7), trend.groups.map { it.hits })
+        assertNull(energyTrend(days.mapIndexed { i, d -> if (i in 7..13) d.copy(am = null) else d }))
+        assertNull(energyTrend(days.mapIndexed { i, d -> if (i in 7..13) d.copy(am = 1) else d }))
     }
 
     @Test fun stepsUseFollowingMorningAndSleepUsesWakeDateWithZeroDistinctFromMissing() {

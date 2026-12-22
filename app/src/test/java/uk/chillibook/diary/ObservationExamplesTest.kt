@@ -34,4 +34,28 @@ class ObservationExamplesTest {
         assertTrue(story(1, 1, 0)!!.contains("you had less energy"))
         assertTrue(story(1, 1, 1)!!.contains("as much energy"))
     }
+
+    @Test fun showsDistinctChangesInOrderWithoutReusingDates() {
+        val dates = (0L..6L).map(date::plusDays)
+        val index = PatternIndex(Diary(
+            activities = dates.map { ActivityEntry(date = it.toString(), tags = setOf("Household", "Cooking")) },
+            checks = dates.flatMapIndexed { i, day ->
+                listOf(Check(day.toString(), "am", listOf(2, 1, 2, 2, 2, 4, 3)[i]),
+                    Check(day.toString(), "pm", 2))
+            }
+        ))
+        val examples = index.examples(DayScope(null, dates.toSet()), dates.last())
+        assertEquals(listOf(dates[0], dates[4]), examples.map { it.date })
+        assertTrue(examples.first().story.contains("cooked on Sunday"))
+        assertEquals(dates[1], index.examples(DayScope("Cooking", setOf(dates[1])), dates.last()).single().date)
+    }
+
+    @Test fun collapsesRepeatedSequencesEvenWhenDatesDoNotOverlap() {
+        val dates = (0L..6L).map(date::plusDays)
+        val index = PatternIndex(Diary(
+            days = dates.map { Day(it.toString(), work = true) },
+            checks = dates.flatMap { listOf(Check(it.toString(), "am", 1), Check(it.toString(), "pm", 3)) }
+        ))
+        assertEquals(1, index.examples(DayScope(null, dates.toSet()), dates.last()).size)
+    }
 }

@@ -58,13 +58,17 @@ internal fun ConnectionsScreen(index: PatternIndex, start: LocalDate, end: Local
         when {
             matches == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
             matches.isEmpty() -> {
-                PatternNote(when {
+                val examples = remember(scope, index, end) { index.examples(scope, end) }
+                if (examples.isEmpty()) PatternNote(when {
                     scope.dates.isEmpty() -> "No entries match these dates. Try a different date range."
                     scope.dates.size < 8 -> "There are too few entries to spot a pattern. Try a longer date range."
                     else -> "No clear pattern stood out across these dates."
                 })
-                val examples = remember(scope, index, end) { index.examples(scope, end) }
-                if (examples.isNotEmpty()) Text("How you felt afterwards", style = type.titleLarge)
+                if (examples.isNotEmpty()) {
+                    Text("How you felt afterwards", style = type.titleLarge)
+                    Text("These entries show what happened on particular days. Tap a date to read the full entry.",
+                        style = type.bodyMedium, color = colors.onSurfaceVariant)
+                }
                 for (example in examples) {
                     Surface(onClick = { openDate(example.date.toString()) }, shape = RoundedCornerShape(16.dp)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -157,7 +161,9 @@ private fun ConnectionCard(story: ObservationStory, set: ObservationSet, index: 
         else for (item in listOf(match, other)) {
             key(item.key) {
                 when {
-                    match.scope != other.scope -> Text(item.scope.label, style = type.titleLarge)
+                    match.scope != other.scope -> Text(
+                        if (match.split.id != other.split.id) "${item.scope.label} · ${item.split.label}" else item.scope.label,
+                        style = type.titleLarge)
                     match.split.id != other.split.id -> Text(item.split.label, style = type.titleLarge)
                 }
                 Evidence(item, set, index, end, openDate)

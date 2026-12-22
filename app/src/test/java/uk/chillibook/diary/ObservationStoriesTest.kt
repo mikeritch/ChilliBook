@@ -58,6 +58,28 @@ class ObservationStoriesTest {
         assertEquals(1, stories.count { it.main.split.id in listOf("logged-Meetings", "factor-Work-false") })
     }
 
+    @Test fun aMissingActivityLogOnDaysOffDoesNotDuplicateWorkAndMeetings() {
+        val dates = (0L..89L).map(first::plusDays)
+        val index = PatternIndex(Diary(
+            days = dates.mapIndexed { i, d -> Day(d.toString(), work = i % 2 == 0) },
+            activities = dates.mapIndexedNotNull { i, d ->
+                if (i % 10 == 1) null else ActivityEntry(date = d.toString(),
+                    tags = setOf(if (i % 2 == 0) "Meetings" else "Hobby"))
+            },
+            checks = dates.mapIndexed { i, d ->
+                val low = i % 2 == 0 && (i >= 30 || i % 4 == 0)
+                Check(d.toString(), "pm", if (low) 1 else 4)
+            }
+        ))
+        val set = index.observationSet(first, dates.last())
+        val stories = runBlocking { set.stories(set.scopes.first(), index) }
+        val work = stories.single { it.main.split.id in listOf("logged-Meetings", "factor-Work-false") }
+        assertEquals("Work and meetings", work.title)
+        assertTrue(work.text.contains("more often"))
+        assertEquals(dates.take(30).toSet(), work.main.scope.dates)
+        assertEquals(dates.takeLast(30).toSet(), work.related!!.scope.dates)
+    }
+
     @Test fun sleepAndRestfulnessCompareTheSameEvenings() {
         val dates = (0L..31L).map { first.plusDays(it).toString() }
         val index = PatternIndex(Diary(

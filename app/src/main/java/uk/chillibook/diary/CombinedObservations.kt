@@ -46,7 +46,10 @@ internal data class Outcome(
     val id: String, val label: String, val event: String, val lag: Int,
     val readings: Map<LocalDate, ObservationReading>, val symptom: String? = null
 )
-internal data class ObservationSet(val scopes: List<DayScope>, val splits: List<DaySplit>, val outcomes: List<Outcome>)
+internal data class ObservationSet(
+    val scopes: List<DayScope>, val splits: List<DaySplit>, val outcomes: List<Outcome>,
+    val dates: List<LocalDate>
+)
 
 internal fun PatternIndex.observationSet(start: LocalDate, end: LocalDate): ObservationSet {
     val dates = dateSequence(start, end).toList()
@@ -195,7 +198,7 @@ internal fun PatternIndex.observationSet(start: LocalDate, end: LocalDate): Obse
             }
         }
     }
-    return ObservationSet(scopes, splits, outcomes)
+    return ObservationSet(scopes, splits, outcomes, dates)
 }
 
 internal fun DaySplit.allows(outcome: Outcome): Boolean = when (id) {

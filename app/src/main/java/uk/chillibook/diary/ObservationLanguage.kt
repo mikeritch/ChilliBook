@@ -62,7 +62,8 @@ internal fun Outcome.phrase(more: Boolean): String {
             when (symptom) {
                 "headache" -> "you were $likely to have a more painful headache $time"
                 "brain fog" -> "you were $likely to have worse brain fog $time"
-                "dizziness when upright" -> "you were $likely to feel dizzier when upright $time"
+                "dizziness when upright" -> "you felt particularly dizzy when upright $often $time"
+                "heavy fatigue" -> "you felt especially tired $often $time"
                 else -> "you were $likely to have more severe $symptom $time"
             }
         }
@@ -83,6 +84,10 @@ private fun Connection.finding(scopeInHeading: Boolean = false): String {
     val outcome = result.outcome.phrase(result.difference > 0)
     val intro = if (scopeInHeading) "" else scope.intro
     val words = when {
+        split.id == "sleep-duration" && result.outcome.symptom == "Heavy fatigue" && result.outcome.lag == 0 ->
+            "heavy fatigue was ${if (result.difference > 0) "more" else "less"} common in the evening after a longer night’s sleep"
+        split.id == "factor-Social-false" && result.outcome.id == "sym-1-Dizzy when upright" && scope.name == null ->
+            "the morning after socialising, you were ${if (result.difference > 0) "more" else "less"} likely to feel particularly dizzy while upright"
         split.id == "factor-Social-true" && result.outcome.id == "sym-0-Brain fog" ->
             "evenings with worse brain fog were ${if (result.difference > 0) "more" else "less"} common if you’d socialised the day before"
         split.id == "factor-Work-true" && result.outcome.id == "wellbeing" ->
@@ -134,6 +139,19 @@ private fun Connection.morningStory(set: ObservationSet, finding: String): Strin
         selected.difference * result.difference <= 0) return finding
 
     val otherHits = other.hits(other.yes) + other.hits(other.no)
+    if (scope.name == null && nextDay && otherHits in 1 until other.total) {
+        val low = first.difference > 0
+        val direction = if (low) "more" else "less"
+        if (split.id == "factor-Social-false" && other.repeated() && other.difference * first.difference < 0) {
+            val reverse = if (low) "less" else "more"
+            return "Low energy was $direction common the morning after you socialised. " +
+                "By the second morning, it was $reverse common than after days when you didn’t socialise."
+        }
+        if (split.id == "effort" && other.similarAcrossPeriod()) {
+            return "After days when something took a lot of effort, you woke up low on energy $direction often than after lighter days. " +
+                "By the second morning, there was little difference."
+        }
+    }
     val timing = if (nextDay) "the second morning" else firstMorning()
     val follow = when {
         otherHits == 0 -> "you didn’t report low energy on $timing."
@@ -154,7 +172,7 @@ private fun Connection.morningStory(set: ObservationSet, finding: String): Strin
         }
         val direction = if (selected.difference > 0) "more likely" else "less likely"
         val slot = if (evening) "evening" else "morning"
-        return "$firstLine\n\nIt was the second morning that stood out. You were $direction to wake up low on energy if your $symptom had been worse that $slot."
+        return "$firstLine\n\nOn the second morning, you were $direction to wake up low on energy if your $symptom had been worse that $slot."
     }
     return "$finding\n\n${follow.sentence()}"
 }

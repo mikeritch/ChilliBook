@@ -1,6 +1,7 @@
 package uk.chillibook.diary
 
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 
 // Keep the evidence with the sentence. A missing answer is never treated as a No.
@@ -18,24 +19,85 @@ internal data class FindingGroup(val label: String, val days: List<EnergyDay>, v
     val fraction get() = if (days.isEmpty()) 0f else hits.toFloat() / days.size
 }
 
-internal data class PeriodFinding(val note: String, val groups: List<FindingGroup>)
+internal data class PeriodFinding(val note: String, val groups: List<FindingGroup>, val morning: Boolean)
 
-internal fun eveningTrend(days: List<EnergyDay>): PeriodFinding? {
-    if (days.size < 42) return null
-    val half = days.size / 2
-    val groups = listOf(days.take(half), days.takeLast(days.size - half)).map { part ->
-        val rows = part.filter { it.pm != null }
-        if (rows.size * 2 < part.size) return null
-        val format = java.time.format.DateTimeFormatter.ofPattern(if (days.first().date.year == days.last().date.year) "d MMM" else "d MMM yy")
-        FindingGroup(part.first().date.format(format) + " – " + part.last().date.format(format),
-            rows, rows.count { it.pm!! <= 1 })
+// Split calendar dates before dropping gaps. A missing week must stay missing.
+internal fun energyTrend(days: List<EnergyDay>): PeriodFinding? {
+    if (days.size < 21) return null
+    val weekly = days.size <= 35 && days.size % 7 == 0
+    if (!weekly && days.size < 42) return null
+    val count = if (weekly) days.size / 7 else 3
+    val fmt = DateTimeFormatter.ofPattern(if (days.first().date.year == days.last().date.year) "d MMM" else "d MMM yy")
+    fun trend(morning: Boolean): PeriodFinding? {
+        fun energy(day: EnergyDay) = if (morning) day.am else day.pm
+        val groups = (0 until count).map { n ->
+            val part = days.subList(n * days.size / count, (n + 1) * days.size / count)
+            val rows = part.filter { energy(it) != null }
+            if (rows.size * 2 < part.size) return null
+            FindingGroup(part.first().date.format(fmt) + " – " + part.last().date.format(fmt),
+                rows, rows.count { energy(it)!! <= 1 })
+        }
+        val rates = groups.map { it.fraction }
+        val delta = rates.last() - rates.first()
+        val verb = if (morning) "woke up" else "finished the day"
+        val note = if (weekly) {
+            val earlier = rates.dropLast(1)
+            val last = rates.last()
+            val change = when {
+                last - earlier.max() >= .25f -> "more"
+                earlier.min() - last >= .25f -> "less"
+                else -> return null
+            }
+            when (last) {
+                1f -> if (morning) "Low-energy mornings became more common in the final week. You felt that way every morning you checked in."
+                      else "You ended every evening you recorded in the final week low on energy. That happened less often in each of the earlier weeks."
+                0f -> if (morning) "You sometimes woke up low on energy in the earlier weeks. None of the mornings you recorded in the final week felt that way."
+                      else "You sometimes ended the day low on energy in the earlier weeks. You didn’t record any evenings like that in the final week."
+                else -> "In the final week, you $verb low on energy $change often than in any of the earlier weeks."
+            }
+        } else {
+            val change = if (delta > 0) "more" else "less"
+            val span = if (days.size == 90) "30 days" else "third of this period"
+            when {
+                abs(delta) >= .2f && (rates[1] - rates[0]) * delta > 0 && (rates[2] - rates[1]) * delta > 0 ->
+                    "You $verb low on energy $change often as the weeks went by. It was ${if (delta > 0) "most" else "least"} common in the final $span."
+                abs(delta) >= .2f -> "You $verb low on energy $change often in the last $span than in the first."
+                rates[1] - maxOf(rates.first(), rates.last()) >= .25f ->
+                    "You $verb low on energy more often in the middle $span than at either end."
+                minOf(rates.first(), rates.last()) - rates[1] >= .25f ->
+                    "You $verb low on energy less often in the middle $span than at either end."
+                else -> return null
+            }
+        }
+        return PeriodFinding(note, groups, morning)
     }
-    val delta = groups.last().fraction - groups.first().fraction
-    if (abs(delta) < .20f) return null
-    val change = if (delta > 0) "more" else "less"
-    val midpoint = days[half].date.format(java.time.format.DateTimeFormatter.ofPattern(
-        if (days.first().date.year == days.last().date.year) "d MMMM" else "d MMMM yyyy"))
-    return PeriodFinding("From $midpoint onwards, you finished the day low on energy $change often than in the weeks before.", groups)
+    return trend(false) ?: trend(true)
+}
+
+private fun weekInBrief(days: List<EnergyDay>): String? {
+    val mornings = days.mapNotNull { it.am }
+    val evenings = days.filter { it.pm != null }
+    if (mornings.size < 4 || evenings.size < 4) return null
+    val low = mornings.count { it <= 1 }
+    val lead = when {
+        low == mornings.size -> "You woke up low on energy every morning you recorded."
+        low > mornings.size / 2 -> "You woke up low on energy most mornings that week."
+        low == 0 -> "You didn’t record any low-energy mornings that week."
+        else -> "Your energy varied from one morning to the next."
+    }
+    val best = evenings.maxOf { it.pm!! }
+    val worst = evenings.minOf { it.pm!! }
+    val peak = evenings.singleOrNull { it.pm == best }
+    val dip = evenings.singleOrNull { it.pm == worst }
+    val day = DateTimeFormatter.ofPattern("EEEE", java.util.Locale.UK)
+    val detail = when {
+        best == worst -> "Your evening energy stayed the same throughout the week."
+        peak != null && best > 1 -> "Your best evening for energy was ${peak.date.format(day)}."
+        dip != null -> "Your lowest evening came on ${dip.date.format(day)}."
+        low > mornings.size / 2 && evenings.all { it.pm!! <= 1 } -> "Your energy was low in the evenings too."
+        else -> return null
+    }
+    return "$lead $detail"
 }
 
 internal fun PatternIndex.workComparison(days: List<EnergyDay>): List<FindingGroup> {
@@ -70,6 +132,9 @@ internal fun energyFinding(days: List<EnergyDay>): String {
     if (paired.isEmpty()) return if (days.none { it.am != null || it.pm != null })
         "You haven’t recorded your energy for these dates."
         else "No day has both a morning and an evening energy entry."
+    if (days.size == 7 && paired.map { it.pm!!.compareTo(it.am!!) }.distinct().size > 1) {
+        weekInBrief(days)?.let { return it }
+    }
     if (paired.size < 3) return "Only a few days have both energy entries. Try a longer date range."
     val down = paired.count { it.drop == true }
     val up = paired.count { it.pm!! > it.am!! }

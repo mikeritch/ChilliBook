@@ -48,7 +48,7 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
     var more by rememberSaveable { mutableStateOf(if (course == null) null else More.Treatment) }
     val states = rememberSaveableStateHolder()
     val days = remember(index, start, end) { index.energyDays(start, end) }
-    val trend = remember(days) { eveningTrend(days) }
+    val trend = remember(days) { energyTrend(days) }
     val work = remember(days, index) { index.workComparison(days) }
     val home = { more = null; topic = Topic.Home }
     var lastRequest by rememberSaveable { mutableIntStateOf(homeRequest) }
@@ -104,7 +104,11 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                         when (topic) {
                             Topic.Connections -> Unit
                             Topic.Home -> {
-                                val note = trend?.note ?: workFinding(work) ?: energyFinding(days)
+                                val note = when {
+                                    trend == null -> workFinding(work) ?: energyFinding(days)
+                                    days.size == 28 -> listOfNotNull(workFinding(work), trend.note).joinToString(" ")
+                                    else -> trend.note
+                                }
                                 Panel(lerp(colors.surface, colors.primaryContainer, .25f)) {
                                     Text("Your energy", style = type.headlineSmall, fontFamily = FontFamily.Serif)
                                     Text(note, style = type.bodyLarge)
@@ -112,7 +116,7 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                                     if (days.any { it.pm != null || it.am != null }) {
                                         FilledTonalButton({ topic = Topic.Energy }, Modifier.fillMaxWidth()) {
                                             Text(when {
-                                                trend != null -> "Compare earlier and later evenings"
+                                                trend != null -> if (days.size >= 42) "Compare earlier and later weeks" else "Compare weeks"
                                                 workFinding(work) != null -> "Compare workdays and days off"
                                                 else -> "See daily energy"
                                             })
@@ -138,10 +142,10 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                             }
                             Topic.Energy -> {
                                 if (trend != null) Panel {
-                                    Text("Low energy by evening", style = type.titleLarge)
+                                    Text(if (trend.morning) "Low energy on waking" else "Low energy by evening", style = type.titleLarge)
                                     Text(trend.note)
                                     GroupBars(trend.groups, openDate)
-                                    Text("Tap a bar to see the evenings in that period.", style = type.bodySmall)
+                                    Text("Tap a bar to see the entries for those dates.", style = type.bodySmall)
                                 } else PatternNote(energyFinding(days))
                                 if (work.any { it.days.isNotEmpty() }) {
                                     WorkdayPanel(work, openDate)
