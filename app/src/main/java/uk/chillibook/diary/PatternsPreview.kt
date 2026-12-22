@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private enum class Topic(val title: String, val icon: Int) {
     Home("Patterns", R.drawable.diary_plot),
@@ -48,7 +50,14 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
     var more by rememberSaveable { mutableStateOf(if (course == null) null else More.Treatment) }
     val states = rememberSaveableStateHolder()
     val days = remember(index, start, end) { index.energyDays(start, end) }
-    val reflection = remember(index, days) { index.weeklyReflection(days) }
+    val reflection = remember(index, days) {
+        when (days.size) {
+            7 -> index.weeklyReflection(days)
+            28 -> index.monthReflection(days)
+            90 -> index.threeMonthReflection(days)
+            else -> null
+        }
+    }
     val trend = remember(days) { energyTrend(days) }
     val work = remember(days, index) { index.workComparison(days) }
     val home = { more = null; topic = Topic.Home }
@@ -111,11 +120,18 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                                     else -> trend.note
                                 }
                                 Panel(lerp(colors.surface, colors.primaryContainer, .25f)) {
-                                    Text(if (reflection == null) "Your energy" else "Your week",
+                                    val heading = when {
+                                        reflection == null -> "Your energy"
+                                        days.size == 7 -> "Your week"
+                                        days.size == 28 -> "Your month"
+                                        else -> "Your last three months"
+                                    }
+                                    Text(heading,
                                         Modifier.semantics { heading() }, style = type.headlineSmall, fontFamily = FontFamily.Serif)
                                     if (reflection == null) Text(note, style = type.bodyLarge)
                                     else {
                                         reflection.paragraphs.forEach { Text(it, style = type.bodyLarge) }
+                                        if (reflection.dates.isNotEmpty()) ReflectionDates(reflection.dates, openDate)
                                         reflection.question?.let { question ->
                                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                                 Image(painterResource(R.drawable.diary_bloom), null, Modifier.size(28.dp))
@@ -203,6 +219,26 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReflectionDates(dates: List<LocalDate>, openDate: (String) -> Unit) {
+    val format = DateTimeFormatter.ofPattern(
+        if (dates.any { it.year != LocalDate.now().year }) "EEE d MMM yyyy" else "EEE d MMM", Locale.UK)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Open in History", style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            dates.forEach { date ->
+                OutlinedButton({ openDate(date.toString()) }, Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+                    Image(painterResource(R.drawable.nav_history), null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(date.format(format))
                 }
             }
         }

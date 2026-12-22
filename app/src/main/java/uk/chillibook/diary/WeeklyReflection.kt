@@ -4,12 +4,10 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-internal data class WeeklyReflection(val paragraphs: List<String>, val question: String?)
-
 private fun LocalDate.weekdayName() = dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)
 
 // Describe the entries in this week, without treating a short run as a recurring pattern.
-internal fun PatternIndex.weeklyReflection(week: List<EnergyDay>): WeeklyReflection? {
+internal fun PatternIndex.weeklyReflection(week: List<EnergyDay>): PeriodReflection? {
     if (week.size != 7 || week.count { it.am != null || it.pm != null } < 4) return null
     val work = weekAtWork(workComparison(week), week)
     val rests = weeklyRests(week)
@@ -29,7 +27,7 @@ internal fun PatternIndex.weeklyReflection(week: List<EnergyDay>): WeeklyReflect
         rests.nextMorningsLow -> "What feels different straight after a rest and when you wake up the next day?"
         else -> null
     }
-    return WeeklyReflection(paragraphs, question)
+    return PeriodReflection(paragraphs, question)
 }
 
 private fun weekAtWork(groups: List<FindingGroup>, week: List<EnergyDay>): String? {

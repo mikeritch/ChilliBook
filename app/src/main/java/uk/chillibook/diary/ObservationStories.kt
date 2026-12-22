@@ -147,7 +147,11 @@ private fun ObservationSet.combinedTitle(match: Connection): String? {
 }
 
 // Compare the same calendar windows used in the energy overview. Don't infer a turning point.
-private fun ObservationSet.workOverTime(match: Connection): ObservationStory? {
+internal data class WorkPeriods(
+    val first: Connection, val last: Connection, val workChanged: Boolean, val change: Double
+)
+
+internal fun ObservationSet.workPeriods(match: Connection): WorkPeriods? {
     if (dates.size < 42 || match.split.id != workId || match.scope.name != null ||
         match.result.outcome.id != "energy0") return null
     val fmt = DateTimeFormatter.ofPattern(if (dates.first().year == dates.last().year) "d MMM" else "d MMM yy")
@@ -167,7 +171,11 @@ private fun ObservationSet.workOverTime(match: Connection): ObservationStory? {
     val atWork = abs(workChange) >= .25 && abs(offChange) < .15
     val off = abs(offChange) >= .25 && abs(workChange) < .15
     if (!atWork && !off) return null
-    val change = if (atWork) workChange else offChange
+    return WorkPeriods(groups.first(), groups.last(), atWork, if (atWork) workChange else offChange)
+}
+
+private fun ObservationSet.workOverTime(match: Connection): ObservationStory? {
+    val (first, last, atWork, change) = workPeriods(match) ?: return null
     val where = if (atWork) "workdays" else "days off"
     val other = if (atWork) "days off" else "workdays"
     val how = if (change > 0) "more" else "less"
@@ -175,7 +183,7 @@ private fun ObservationSet.workOverTime(match: Connection): ObservationStory? {
     val lead = "By evening, you were low on energy $how often on $where in the final $span than in the first. On $other, that hardly changed."
     val meetings = combinedTitle(match)
     val note = if (meetings != null) " You logged a meeting on every workday, so it’s hard to separate the two." else ""
-    return ObservationStory(meetings ?: "Workdays and days off", lead + note, groups.first(), groups.last())
+    return ObservationStory(meetings ?: "Workdays and days off", lead + note, first, last)
 }
 
 // Compare an activity across the diary and within another activity without conflating the groups.

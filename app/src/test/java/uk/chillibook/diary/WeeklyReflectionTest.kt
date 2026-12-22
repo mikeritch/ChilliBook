@@ -23,7 +23,7 @@ class WeeklyReflectionTest {
         )
     )
 
-    private fun Diary.reflect(length: Long = 7): WeeklyReflection? {
+    private fun Diary.reflect(length: Long = 7): PeriodReflection? {
         val index = PatternIndex(this)
         return index.weeklyReflection(index.energyDays(start, start.plusDays(length - 1)))
     }
