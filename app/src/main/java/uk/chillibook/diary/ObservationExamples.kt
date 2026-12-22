@@ -13,21 +13,58 @@ internal fun PatternIndex.examples(scope: DayScope, end: LocalDate): List<DiaryE
         val am = metric(date.plusDays(1), "am", null) ?: return@mapNotNull null
         val second = metric(date.plusDays(2), "am", null) ?: return@mapNotNull null
         val symptom = night.symptoms.filterValues { it >= 2 }.maxByOrNull { it.value }?.key
+        val activity = when {
+            scope.name == "Shopping" -> "went shopping"
+            scope.name == "Cooking" -> "cooked"
+            scope.name == "Cleaning" -> "did some cleaning"
+            scope.name == "Walking" -> "went for a walk"
+            scope.name == "Socialising" -> "socialised"
+            scope.name == "Household" -> "did some housework"
+            scope.name == "Nap" -> "had a nap"
+            status(date, Factor.Work) == true -> "worked"
+            status(date, Factor.Social) == true -> "socialised"
+            status(date, Factor.Household) == true -> "did some chores"
+            restRecorded(days[date.toString()], activities[date.toString()].orEmpty()) == true -> "recorded a rest or nap"
+            else -> null
+        }
+        val feeling = when (symptom) {
+            null -> null
+            "Headache" -> "a headache"
+            "Other" -> "another symptom"
+            else -> symptomName(symptom)
+        }
         val detail = when {
-            symptom != null -> "You recorded ${if (symptom == "Headache") "a headache" else symptomName(symptom)} that evening."
-            status(date, Factor.Work) == true -> "You worked that day."
-            status(date, Factor.Social) == true -> "You socialised that day."
-            restRecorded(days[date.toString()], activities[date.toString()].orEmpty()) == true -> "You recorded a rest or nap that day."
+            activity != null && feeling != null -> "You $activity on ${date.weekday()} and noted $feeling that evening."
+            feeling != null -> "On ${date.weekday()} evening you noted $feeling."
+            activity != null -> "You $activity on ${date.weekday()}."
             else -> return@mapNotNull null
         }
+        val firstDay = date.plusDays(1).weekday()
+        val lastDay = date.plusDays(2).weekday()
         val change = when {
-            pm > 1 && am > 1 && second <= 1 -> "Your energy held up the next morning, but you woke up low on energy the second morning."
-            pm > 1 && am <= 1 && second <= 1 -> "Your energy held up that evening, but you woke up low on energy the next two mornings."
-            pm <= 1 && am > 1 && second > 1 -> "You had more energy the next two mornings than you did that evening."
-            am <= 1 && second > 1 -> "You woke up low on energy the next morning. By the morning after that, it had picked up."
-            am > 1 && second <= 1 -> "You had more energy the next morning than you did on the second."
-            pm <= 1 -> "Your energy was low that evening and on both mornings that followed."
-            else -> "Your energy stayed at medium or higher through both mornings."
+            pm == am && am == second ->
+                "You had as much energy on both $firstDay and $lastDay mornings as you did that evening."
+            pm == am -> {
+                val direction = if (second < am) "less" else "more"
+                "Your energy was the same the next morning as it was that evening. On the second morning, $lastDay, you had $direction energy."
+            }
+            am == second -> {
+                val direction = if (am < pm) "less" else "more"
+                "You had $direction energy on both $firstDay and $lastDay mornings than you did that evening."
+            }
+            else -> {
+                val direction = if (am < pm) "less" else "more"
+                val next = when {
+                    second == pm -> "was back where it had been that evening"
+                    second < am && am < pm -> "had fallen further"
+                    second > am && am > pm -> "had risen again"
+                    second < am -> "had dropped"
+                    else -> "had picked up"
+                }
+                "On $firstDay morning you had $direction energy than the evening before. By $lastDay morning it $next."
+            }
         }
         DiaryExample(date, "$detail $change")
     }.take(3)
+
+private fun LocalDate.weekday() = dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }

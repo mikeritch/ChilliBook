@@ -37,7 +37,7 @@ internal fun PatternIndex.recordedSymptoms(start: LocalDate, end: LocalDate): Ma
         }
 }
 
-internal fun symptomNote(days: List<SymptomDay>): String {
+internal fun symptomNote(days: List<SymptomDay>, name: String? = null): String {
     val changes = days.mapNotNull { it.change }
     if (changes.isEmpty()) return "You haven’t rated this symptom in the morning and evening of the same day."
     val result = when {
@@ -47,7 +47,8 @@ internal fun symptomNote(days: List<SymptomDay>): String {
         else -> return "On days you rated this symptom twice, there was no clear pattern from morning to evening."
     }
     return if (changes.size == 1) "On the only day you rated this symptom twice, it was $result."
-    else "When you rated this symptom twice in a day, it was usually $result."
+    else if (name == null) "When you rated this symptom twice in a day, it was usually $result."
+    else "On days you checked twice, your ${symptomName(name)} usually felt $result."
 }
 
 @Composable
@@ -68,7 +69,7 @@ internal fun SymptomLens(index: PatternIndex, start: LocalDate, end: LocalDate, 
     val format = DateTimeFormatter.ofPattern(if (start.year == end.year) "EEE d MMM" else "EEE d MMM yyyy")
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PatternMenu(name, names, { selection = names[it] })
-        PatternNote(symptomNote(days))
+        PatternNote(symptomNote(days, name))
         var showTimeline by rememberSaveable { mutableStateOf(false) }
         OutlinedButton({ showTimeline = !showTimeline }, Modifier.fillMaxWidth()) {
             Text(if (showTimeline) "Hide symptom timeline" else "Show symptom timeline")

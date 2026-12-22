@@ -38,13 +38,13 @@ class CombinedObservationsTest {
             assertTrue(connection.result.repeated())
             assertTrue(connection.observation(set).contains(if (reversed) "less likely" else "more likely"))
             val note = connection.observation(set)
-            assertTrue(note.contains("two mornings later"))
-            assertTrue(note.contains("brain fog was worse that evening"))
+            assertTrue(note.contains("second morning"))
+            assertTrue(note.contains("brain fog had been worse that evening"))
             assertTrue(note.contains("first morning"))
             val underHeading = connection.observation(set, scopeInHeading = true)
-            assertTrue(underHeading.startsWith("When your brain fog was worse that evening,"))
-            assertTrue(underHeading.contains("two mornings later"))
-            assertTrue(note.startsWith("On shopping days,"))
+            assertTrue(underHeading.contains("first morning after shopping"))
+            assertTrue(underHeading.contains("second morning"))
+            assertTrue(note.indexOf("first morning") < note.indexOf("second morning"))
             assertTrue(set.suggestions(connection.scope).any { it.key == connection.key })
         }
     }

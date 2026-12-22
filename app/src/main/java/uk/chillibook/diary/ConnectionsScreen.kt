@@ -39,8 +39,8 @@ internal fun ConnectionsScreen(index: PatternIndex, start: LocalDate, end: Local
         PatternsRange(start, end, first, today, range)
         ChoiceLine("Days", scope.label, set.scopes.map { it.label }) { scopeName = set.scopes[it].name }
         val suggestions by key(set, scope) {
-            produceState<List<Connection>?>(null) {
-                value = withContext(Dispatchers.Default) { set.highlights(scope) }
+            produceState<List<ObservationStory>?>(null) {
+                value = withContext(Dispatchers.Default) { set.stories(scope, index) }
             }
         }
         val options = remember(set, scope) {
@@ -77,12 +77,12 @@ internal fun ConnectionsScreen(index: PatternIndex, start: LocalDate, end: Local
             }
             else -> {
                 Text(scope.intro.removeSuffix(", ").ifEmpty { "What stood out" }, Modifier.semantics { heading() }, style = type.headlineSmall, fontFamily = FontFamily.Serif)
-                Text("These patterns came up more than once. Other things may have played a part.",
-                    style = type.bodyMedium, color = colors.onSurfaceVariant)
+                Text("These patterns can’t tell you what caused a change.", style = type.bodyMedium,
+                    color = colors.onSurfaceVariant)
                 var limit by rememberSaveable(scope.name, start, end) { mutableIntStateOf(4) }
-                matches.take(limit).forEach { match ->
-                    key(start, end, scope.name, match.key) {
-                        ConnectionCard(match, set, index, end, openDate, scopeInHeading = scope.name != null)
+                matches.take(limit).forEach { story ->
+                    key(start, end, scope.name, story.main.key) {
+                        ConnectionCard(story, set, index, end, openDate)
                     }
                 }
                 if (limit < matches.size) OutlinedButton({ limit += 4 }, Modifier.fillMaxWidth()) { Text("Show more patterns") }
@@ -117,8 +117,9 @@ private fun Comparison(scope: DayScope, options: List<DaySplit>, set: Observatio
 }
 
 @Composable
-private fun ConnectionCard(match: Connection, set: ObservationSet, index: PatternIndex, end: LocalDate,
-    openDate: (String) -> Unit, scopeInHeading: Boolean) {
+private fun ConnectionCard(story: ObservationStory, set: ObservationSet, index: PatternIndex, end: LocalDate,
+    openDate: (String) -> Unit) {
+    val match = story.main
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val part = match.split
@@ -143,17 +144,26 @@ private fun ConnectionCard(match: Connection, set: ObservationSet, index: Patter
                 Box(Modifier.size(36.dp).background(accent, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                     Image(painterResource(icon), null, Modifier.size(25.dp))
                 }
-                val title = if (part.id.startsWith("sym-")) {
-                    val time = if (part.id.startsWith("sym-am")) "Morning" else "Evening"
-                    "$time ${symptomName(part.id.drop(7))}"
-                } else part.label
-                Text(title, Modifier.weight(1f), style = type.titleMedium)
-                Text(if (expanded) "Hide chart" else "See chart", color = colors.primary, style = type.labelLarge)
+                Text(story.title, Modifier.weight(1f), style = type.titleMedium)
             }
-            Text(match.observation(set, scopeInHeading), style = type.bodyLarge)
+            for (paragraph in story.text.split("\n\n")) Text(paragraph, style = type.bodyLarge)
+            Text(if (expanded) "Hide comparison" else "See the comparison",
+                color = colors.primary, style = type.labelLarge)
         }
     }
-    if (expanded) ComparisonDetails(match, set, index, end, openDate)
+    if (expanded) {
+        val other = story.related
+        if (other == null) ComparisonDetails(match, set, index, end, openDate)
+        else for (item in listOf(match, other)) {
+            key(item.key) {
+                when {
+                    match.scope != other.scope -> Text(item.scope.label, style = type.titleLarge)
+                    match.split.id != other.split.id -> Text(item.split.label, style = type.titleLarge)
+                }
+                Evidence(item, set, index, end, openDate)
+            }
+        }
+    }
 }
 
 @Composable

@@ -23,8 +23,8 @@ class PatternFindingsTest {
         assertEquals(groups, equalStarts(groups, 3))
         assertNull(workFinding(equalStarts(groups, 2)))
         assertEquals(listOf(4, 0), groups.map { it.hits })
-        assertTrue(workFinding(groups)!!.endsWith("on workdays than on days off."))
-        assertTrue(workFinding(groups.reversed())!!.endsWith("on days off than on workdays."))
+        assertTrue(workFinding(groups)!!.startsWith("Most workdays ended with less energy"))
+        assertTrue(workFinding(groups.reversed())!!.endsWith("On days off, you often had less energy by evening."))
         assertNull(workFinding(index.workComparison(index.energyDays(start, dates[6]))))
     }
 
@@ -35,13 +35,18 @@ class PatternFindingsTest {
         assertEquals(late.take(3), delayedDips(late))
         assertTrue(delayedDips(late.drop(1)).isEmpty())
         assertTrue(followUpFinding(late).contains("two mornings later"))
+        val mixed = late.toMutableList().apply { this[0] = first().copy(next = 1) }
+        assertTrue(followUpFinding(mixed).contains("Sometimes it was low the first morning too."))
         assertTrue(followUpFinding(late.drop(1)).contains("enough entries"))
         assertTrue(followUpFinding(rows).contains("that evening"))
     }
 
     @Test fun longerPeriodsChangeDirectionWithTheDataAndRequireCoverage() {
         val days = (0L..89L).map { EnergyDay(start.plusDays(it), null, if (it < 45) 3 else 1, null, null) }
-        assertTrue(eveningTrend(days)!!.note.contains("more often"))
+        val trend = eveningTrend(days)!!
+        assertTrue(trend.note.contains("more often"))
+        assertEquals(2, trend.groups.size)
+        assertTrue(trend.note.contains("19 November"))
         assertTrue(eveningTrend(days.map { it.copy(pm = 4 - it.pm!!) })!!.note.contains("less often"))
         assertNull(eveningTrend(days.map { if (it.pm == 1) it.copy(pm = null) else it }))
     }
@@ -52,8 +57,18 @@ class PatternFindingsTest {
             WearableReading(date.toString(), steps = i.takeUnless { i == 2 }, sleepMinutes = 360 + i)
         }
         val steps = wearableFinding(rows, readings, false)
+        assertTrue(steps.note.contains("any of these mornings"))
         assertEquals(8, steps.groups.sumOf { it.days.size })
         assertEquals(start, steps.groups.last().days.first().date)
         assertEquals(10, wearableFinding(rows, readings, true).groups.sumOf { it.days.size })
+    }
+
+    @Test fun historicalRangesDescribeOnlyDaysWithBothEntries() {
+        val days = (0L..27L).map { EnergyDay(start.plusDays(it), 2, if (it == 0L) null else 3, null, null) }
+        val week = energyFinding(days.take(7))
+        assertTrue(week.contains("that week"))
+        assertTrue(week.contains("more energy by evening on every day with both entries"))
+        assertTrue(energyFinding(days).contains("those four weeks"))
+        assertTrue(energyFinding(days.take(9)).contains("that period"))
     }
 }

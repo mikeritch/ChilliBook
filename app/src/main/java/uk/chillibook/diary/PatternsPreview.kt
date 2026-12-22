@@ -213,8 +213,9 @@ private fun WorkdayPanel(work: List<FindingGroup>, onDate: (String) -> Unit) {
             groups.any { it.days.size < 4 } -> "There aren’t enough workdays or days off to compare yet."
             finding == null -> "Your energy fell about as often on workdays as on days off."
             level == null -> finding
-            else -> "Even when you started with " + energyLabels[level].lowercase() + " energy, " +
-                finding.replaceFirstChar { it.lowercase() }
+            else -> "On mornings when you started with " + energyLabels[level].lowercase() +
+                " energy, your energy dipped by evening more often " +
+                if (groups.first().fraction > groups.last().fraction) "on workdays." else "on days off."
         })
         key(level) { GroupBars(groups, onDate) }
         Text("These days have morning and evening energy entries and a work answer. Tap a bar to see the dates.",

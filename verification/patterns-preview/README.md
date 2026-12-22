@@ -47,9 +47,16 @@ Keep the preview separate until the owner reviews it. Medication changes still h
 | --- | --- |
 | ![Evening brain fog and the next two mornings](plain-cards.png) | ![Low energy two mornings later by evening brain fog severity](plain-evidence.png) |
 
-Open Patterns → Connections and choose a date range. Use Days to look at the whole diary, an activity or a recorded context. Tap a finding to see its chart directly below it. Use Choose what to compare to ask a different question. From Activities, tap See patterns on these days to keep the selected activity.
+Open Patterns → Connections and choose a date range. Use Days to look at the whole diary, an activity or a recorded context. Tap a finding to see the comparisons behind it. When two charts support the story, they open together on the same page. Use Choose what to compare to ask a different question. From Activities, tap See patterns on these days to keep the selected activity.
 
-Try **90 days → Shopping → Evening brain fog**. The 120-day demonstration diary deliberately includes similar first mornings but very different second mornings. A stronger symptom means moderate or strong, compared with mild or explicitly absent. Missing severity is unknown. Tap a bar for the underlying dates, including exceptions, and open any of them in History. The panel comparing both mornings uses a common subset so the groups stay the same as time passes. The optional starting-energy filter picks the rating with the best coverage in both groups before looking at the outcome.
+Try **90 days → Shopping → Brain fog and the second morning**. The 120-day demonstration diary deliberately includes similar first mornings but very different second mornings. A stronger symptom means moderate or strong, compared with mild or explicitly absent. Missing severity is unknown. Tap a bar for the underlying dates, including exceptions, and open any of them in History. The panel comparing both mornings uses a common subset so the groups stay the same as time passes. The optional starting-energy filter picks the rating with the best coverage in both groups before looking at the outcome.
+
+ChilliBook groups related observations when the entries support a second point. In the [90-day example](work-and-mornings.png), low energy was more common on work evenings. By the following morning the difference was small.
+
+- For work and housework or socialising, the app compares days with and without the activity on workdays. It checks those differences again on days off. Only known work answers count.
+- Sleep comparisons use evenings when both sleep duration and how refreshed you felt on waking are available.
+- An overnight comparison follows the same dates from evening to morning. A story about both mornings also needs both check-ins. At least three quarters of the original dates must remain, and the main finding must still hold for those dates.
+- The overview shows one comparison when two activities lead to exactly the same groups of dates and outcome. You can still select either activity yourself.
 
 The preview checks different combinations of activities, prior-day answers, stress, demands, effort, rest timing and repetition, drink timing, sleep, steps, symptoms, morning energy and other diary answers. It can describe the same evening, the following three mornings, delayed dips, recovery, waking refreshed, wellbeing and symptom severity. Manually comparing recorded medication doses excludes assumed doses. An unlogged activity is identified as unlogged. A day without recorded activities is excluded from comparisons of individual activity tags.
 

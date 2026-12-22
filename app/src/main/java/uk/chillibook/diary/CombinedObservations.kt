@@ -210,13 +210,16 @@ internal data class Contrast(val yes: List<LocalDate>, val no: List<LocalDate>, 
     val smaller = minOf(yes.size, no.size)
     val difference = if (smaller == 0) 0.0 else hits(yes).toDouble() / yes.size - hits(no).toDouble() / no.size
     val total = yes.size + no.size
-    fun repeated(): Boolean {
-        if (smaller < 4 || abs(difference) < .25) return false
+    fun repeated() = smaller >= 4 && abs(difference) >= .25 && bothHalves { it * difference > 0 }
+
+    fun similarAcrossPeriod() = smaller >= 4 && abs(difference) < .15 && bothHalves { abs(it) < .25 }
+
+    private fun bothHalves(test: (Double) -> Boolean): Boolean {
         val ordered = (yes + no).sorted()
         val middle = ordered[ordered.size / 2]
         return listOf(true, false).all { early ->
             val half = Contrast(yes.filter { (it < middle) == early }, no.filter { (it < middle) == early }, outcome)
-            half.smaller >= 2 && half.difference * difference > 0
+            half.smaller >= 2 && test(half.difference)
         }
     }
 }
