@@ -2,7 +2,7 @@
 
 **Recommendation** — keep the energy chart on the first screen. Put one useful observation directly above it and make the next tap answer “Which days was that true for?” Let people choose how far they want to go, from a quick read to the original diary entry.
 
-This is a local debug preview on `codex/patterns-preview`. It uses the diary open in the debug app. The [large text view](range-large.png) uses 150% text. The emulator screenshots below use fictional data from [the 120-day generator](../../scripts/patterns-preview.py). Screenshots from earlier previews show some older labels. The release build still uses the original layout.
+The reviewed Patterns layout ships in 1.21. The [large text view](range-large.png) uses 150% text. The emulator screenshots below use fictional data from [the 120-day generator](../../scripts/patterns-preview.py). Screenshots from earlier previews show some older labels.
 
 | Overview | Same morning energy | Follow an activity |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ This is a local debug preview on `codex/patterns-preview`. It uses the diary ope
 
 ## How the observations work
 
-The sentences are rule-based and calculated locally. They describe the saved entries. They cannot establish a cause or predict a future crash. The cutoffs below are provisional design choices for this preview.
+The sentences are rule-based and calculated locally. They describe the saved entries. They cannot establish a cause or predict a future crash. The cutoffs below are design choices.
 
 - Energy uses known work status and paired morning and evening readings. It highlights a difference of at least 25 percentage points with at least four days in each group. Choosing a morning rating recalculates both groups.
 - [Your week](weekly-reflection.png) is a reflection on the seven selected dates. It needs at least four days with an energy entry. To describe how workdays ended, it needs morning and evening readings and a known work answer on at least five days, including two workdays and two days off. It only contrasts them if energy fell on a majority of one group and a minority of the other.
@@ -46,11 +46,7 @@ The sentences are rule-based and calculated locally. They describe the saved ent
 - The main activity comparison requires the evening and both mornings to be inside the selected range. A delayed dip is highlighted when at least three complete dates went from medium or higher to low or very low two mornings later, representing at least two thirds of the eligible higher-energy evenings. The first morning tells us whether the dip was already visible. A user can see all activity dates, including incomplete ones.
 - The wearable comparisons split paired records at the lower median. Symptoms use only rated pairs for the morning versus evening sentence. Missing data never becomes an explicit No.
 
-## Before release
-
-Keep the preview separate until the owner reviews it. Medication changes still have their own detail page. Check that filters survive the return from a diary entry and consider letting people compare two date ranges. Check sparse and irregular real-world logging, long histories, dark mode and TalkBack before promoting the design. No release, database migration or model installation is part of this preview.
-
-## Connections preview
+## Connections
 
 | Shopping days | The same finding with its chart open |
 | --- | --- |
@@ -67,7 +63,7 @@ ChilliBook groups related observations when the entries support a second point. 
 - An overnight comparison follows the same dates from evening to morning. A story about both mornings also needs both check-ins. At least three quarters of the original dates must remain, and the main finding must still hold for those dates.
 - Connections combines matching observations about activities that share the same dates, such as work and meetings. When a second comparison covers only some of those days, the card can show both charts. You can still select either activity yourself.
 
-The preview checks different combinations of activities, prior-day answers, stress, demands, effort, rest timing and repetition, drink timing, sleep, steps, symptoms, morning energy and other diary answers. It can describe the same evening, the following three mornings, delayed dips, recovery, waking refreshed, wellbeing and symptom severity. Manually comparing recorded medication doses excludes assumed doses. An unlogged activity is identified as unlogged. A day without recorded activities is excluded from comparisons of individual activity tags.
+ChilliBook checks different combinations of activities, prior-day answers, stress, demands, effort, rest timing and repetition, drink timing, sleep, steps, symptoms, morning energy and other diary answers. It can describe the same evening, the following three mornings, delayed dips, recovery, waking refreshed, wellbeing and symptom severity. Manually comparing recorded medication doses excludes assumed doses. An unlogged activity is identified as unlogged. A day without recorded activities is excluded from comparisons of individual activity tags.
 
 These are local descriptions of diary entries. Automatic cards require a gap of at least 25 percentage points, at least four dates per group and the same direction in both chronological halves of matched entries with at least two dates per group in each half. Activity-specific suggestions on All days use stricter cutoffs. The thresholds are exploratory design choices. Checking many combinations can produce chance findings. The app does not establish causes, estimate treatment effects or generate advice. On short ranges it shows individual examples separately.
 

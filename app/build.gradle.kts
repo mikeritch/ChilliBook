@@ -15,8 +15,8 @@ android {
         applicationId = "uk.chillibook.diary"
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.gradleProperty("diaryVersionCode").orNull?.toInt() ?: 31
-        versionName = providers.gradleProperty("diaryVersionName").orNull ?: "1.20"
+        versionCode = providers.gradleProperty("diaryVersionCode").orNull?.toInt() ?: 32
+        versionName = providers.gradleProperty("diaryVersionName").orNull ?: "1.21"
         buildConfigField("String", "UPDATE_REPOSITORY", "\"mikeritch/ChilliBook\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

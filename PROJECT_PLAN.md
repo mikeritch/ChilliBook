@@ -304,3 +304,9 @@ Celebrate a completed run once on returning to Today after a missed day. Show a 
 In Evening → Other activities → Manage, let people remove and restore individual write-in shortcuts. Keep recorded activities editable on their original dates, preserve pins, and leave History and Patterns unchanged. A custom Shopping shortcut and Household shopping remain separate. Writing the same name again brings back the shortcut.
 
 Room schema 13 and backup format 13 store hidden custom activity keys in preferences. Earlier diaries and backups start with no shortcuts hidden. Check an upgrade with both kinds of Shopping, then remove the custom shortcut, reopen and verify the original records and pins.
+
+## Patterns reflections · 1.21
+
+Use the same Patterns screen in debug and release. Offer 7, 28 and 90 days, All time and custom dates. Keep the selected period when returning from a History entry. The short reflection describes specific events, the four-week view looks for recurring experiences, and the longer view compares changes over time. Link examples to real diary dates. Keep the two follow-up mornings on their calendar dates and within the selected period. Leave gaps unknown.
+
+Compute reflections on the phone. Keep Share to AI App separate and user-initiated for 7, 28 and 90 days only. Retain the preview before copying or sharing. Room and backup format stay at version 13.

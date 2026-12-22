@@ -7,7 +7,7 @@
 **Over USB.** Enable USB debugging and authorise the computer on the phone. Place the signed APK beside [Install ChilliBook.command](<release/Install ChilliBook.command>) and double-click the command on macOS. With Android SDK Platform-Tools on your path, you can also run the following from the project root.
 
 ```sh
-adb -d install -r release/ChilliBook-1.20.apk
+adb -d install -r release/ChilliBook-1.21.apk
 ```
 
 ## Back up or move the diary
@@ -28,14 +28,22 @@ Starting with updates launched from 1.17, ChilliBook verifies a private backup b
 apk=app/build/outputs/apk/release/app-release.apk
 apksigner verify --print-certs "$apk"
 aapt dump badging "$apk" | head -1
-version=1.20  # set to the version you just built
+version=1.21  # set to the version you just built
 cp "$apk" "release/ChilliBook-$version.apk"
 git tag "v$version"
 git push origin HEAD "v$version"
 gh release create "v$version" "release/ChilliBook-$version.apk" --verify-tag --generate-notes --latest
 ```
 
-## Release 1.20
+## Release 1.21
+
+Patterns opens on the last 28 days. Choose 7, 28 or 90 days for a reflection on your diary. Pick your own dates to explore a different period. Under **Connections**, tap a comparison to see the entries behind it. **Open in History** takes you to the dates in a reflection. Back keeps your selected period.
+
+ChilliBook calculates observations on your phone. The [Patterns guide](verification/patterns-preview/README.md) explains how it handles missing entries and compares the next two mornings.
+
+This release also includes the custom activity controls from local build 1.20. Updates from 1.19.1 migrate to Room schema 13. Older JSON backups remain readable.
+
+## Local build 1.20
 
 Open **Evening → Other activities → Manage** to remove or restore custom shortcuts. Your existing entries, pins and built-in activities stay saved. On dates where you logged a removed shortcut, you can still edit it under **Recorded activities**.
 

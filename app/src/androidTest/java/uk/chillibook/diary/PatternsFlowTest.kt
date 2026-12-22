@@ -11,7 +11,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 @RunWith(AndroidJUnit4::class)
@@ -20,9 +19,8 @@ class PatternsFlowTest {
     private val today = LocalDate.now()
     private val anchor = today.minusDays(2)
     private val gap = today.minusDays(1)
-    private val shortDate = DateTimeFormatter.ofPattern("d MMM")
+    private val shortDate = DateTimeFormatter.ofPattern("EEE d MMM")
     private val longDate = DateTimeFormatter.ofPattern("EEE d MMM yyyy")
-    private val monthLabel = DateTimeFormatter.ofPattern("MMMM yyyy")
     private val fixture = Diary(
         days = listOf(Day(today.minusYears(1).toString(), work = false),
             Day(anchor.toString(), work = true, wellbeing = 3)),
@@ -32,22 +30,28 @@ class PatternsFlowTest {
     )
 
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
-    private fun period(current: String, next: String) {
-        tap(current)
+    private fun period(next: String) {
+        compose.onNode(hasClickAction() and hasText(" – ", substring = true) and
+            hasAnySibling(hasContentDescription("Previous period"))).performScrollTo().performClick()
         compose.onNodeWithText(next).performClick()
+        compose.onNodeWithText("Apply").performClick()
     }
-    private val dialog = hasAnyAncestor(isDialog())
-    private fun inDialog(text: String, substring: Boolean = false) =
-        compose.onNode(dialog and hasText(text, substring = substring))
+
+    private fun assertRange(days: Long) {
+        val start = today.minusDays(days - 1)
+        val format = DateTimeFormatter.ofPattern(if (start.year == today.year) "d MMM" else "d MMM yyyy")
+        compose.onNodeWithText("${start.format(format)} – ${today.format(format)}").assertExists()
+    }
+
+    private fun home() = compose.onNodeWithText("‹  Patterns").performClick()
 
     @Test fun activityAndSymptomDatesFollowTheSelectedRange() {
         var opened = ""
-        val week = today.minusDays(13)
-        val cooking = week.plusDays(6)
+        val cooking = today.minusDays(7)
         val data = fixture.copy(
-            days = fixture.days + Day(cooking.toString(), wellbeing = 3),
-            activities = fixture.activities + ActivityEntry(date = cooking.toString(), tags = setOf("Cooking")),
-            checks = fixture.checks + listOf(Check(cooking.plusDays(2).toString(), "am", energy = 1),
+            days = listOf(Day(cooking.toString(), wellbeing = 3)),
+            activities = listOf(ActivityEntry(date = cooking.toString(), tags = setOf("Cooking"))),
+            checks = listOf(Check(cooking.plusDays(2).toString(), "am", energy = 1),
                 Check(gap.toString(), "am", symptoms = mapOf("Brain fog" to 0)))
         )
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -56,65 +60,45 @@ class PatternsFlowTest {
                     Surface { PatternsScreen(data, onDate = { opened = it }, onToday = {}) }
                 } }
             }
-            period("7 days", "28 days")
-            compose.onNodeWithContentDescription("Cooking, Second morning, 1 out of 1 rated low or very low. View dates")
-                .performScrollTo().performClick()
-            inDialog("${cooking.plusDays(2).format(longDate)} · Morning · Low").performClick()
-            compose.runOnIdle { assertEquals(cooking.toString(), opened) }
-            inDialog("Close").performClick()
-            tap("Explore activity frequency")
-            compose.onNodeWithContentDescription("Cooking, $week, 1 recorded day").performScrollTo().performClick()
-            val entry = compose.onNodeWithContentDescription("Open diary entry for $cooking")
-            entry.assert(hasText("Fairly well") and hasText("No entry") and hasText("Low"))
-            entry.assert(hasText("Next morning’s energy · ${cooking.plusDays(1).format(shortDate)}") and
-                hasText("Two mornings later · ${cooking.plusDays(2).format(shortDate)}"))
+            tap("Activities")
+            val entry = compose.onNodeWithText(cooking.format(longDate))
+            entry.assert(hasText("No entry") and hasText("Low"))
+            entry.assert(hasText(cooking.plusDays(1).format(shortDate) + " AM") and
+                hasText(cooking.plusDays(2).format(shortDate) + " AM"))
             entry.performScrollTo().performClick()
             compose.runOnIdle { assertEquals(cooking.toString(), opened) }
-            tap("‹  Patterns")
-            period("28 days", "7 days")
-            compose.onNodeWithContentDescription("Brain fog, Morning, 0 moderate or strong out of 1 rated. Open dates")
-                .performScrollTo().performClick()
-            compose.onNode(dialog and hasText(gap.format(longDate)) and hasText("None")).performClick()
-            compose.runOnIdle { assertEquals(gap.toString(), opened) }
-            inDialog("Close").performClick()
-            tap("Explore symptom ratings")
-            compose.onNodeWithText("Morning · 1 of 7 days").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Morning · 6 of 7 days").assertExists()
-            tap("Symptom rating dates   ›")
-            inDialog("Morning · None · 1").assertExists()
-            compose.onNode(dialog and hasText(gap.format(longDate)) and hasText("Morning · None")).performClick()
+            period("7 days")
+            entry.assertDoesNotExist()
+            compose.onNodeWithText("No activities recorded in this period.").assertExists()
+            home()
+            assertRange(7)
+            tap("Symptoms")
+            compose.onNode(hasText("None") and hasText("Not recorded")).performScrollTo().performClick()
             compose.runOnIdle { assertEquals(gap.toString(), opened) }
         }
     }
 
-    @Test fun selectsHistoricalSymptomAndOpensAllTimeMonthlyPlot() {
-        val historical = "Historical symptom"
+    @Test fun allTimeIncludesHistoricalSymptomAndOpensItsDate() {
+        var opened = ""
         val older = today.minusMonths(4)
-        val data = fixture.copy(checks = listOf(Check(older.toString(), "pm", symptoms = mapOf(historical to 3))))
+        val data = fixture.copy(checks = listOf(Check(older.toString(), "pm",
+            symptoms = mapOf("Historical symptom" to 3))))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 activity.setContent { DiaryTheme(false) {
-                    Surface { PatternsScreen(data, onDate = {}, onToday = {}) }
+                    Surface { PatternsScreen(data, onDate = { opened = it }, onToday = {}) }
                 } }
             }
-            tap("Explore symptom ratings")
-            tap("Brain fog")
-            compose.onNode(dialog and hasScrollAction()).performScrollToNode(hasText(historical))
-            inDialog(historical).performClick()
-            compose.onNodeWithText("No historical symptom entries in this period.").assertExists()
-            tap("‹  Patterns")
-            period("7 days", "All time")
-            tap("Explore symptom ratings")
-            tap("Brain fog")
-            compose.onNode(dialog and hasScrollAction()).performScrollToNode(hasText(historical))
-            inDialog(historical).performClick()
-            val month = YearMonth.from(older).format(monthLabel)
-            compose.onNodeWithContentDescription("None 0 · Mild 0 · Moderate 0 · Strong 1", useUnmergedTree = true).assertExists()
-            tap("$month   ›")
-            tap("Timeline as text")
-            compose.onNode(dialog and hasScrollAction()).performScrollToNode(hasText(older.format(longDate)))
-            compose.onNode(dialog and hasText(older.format(longDate)) and hasText("Evening · Strong", substring = true))
-                .assertExists()
+            tap("Symptoms")
+            compose.onNodeWithText("No symptoms were recorded in this period.").assertExists()
+            period("All time")
+            compose.onNodeWithText("Historical symptom").assertExists()
+            compose.onNode(hasText("Strong") and hasText("Not recorded")).performScrollTo().performClick()
+            compose.runOnIdle { assertEquals(older.toString(), opened) }
+            tap("Show symptom timeline")
+            compose.onNodeWithContentDescription("Historical symptom timeline.", substring = true).assertExists()
+            val length = java.time.temporal.ChronoUnit.DAYS.between(today.minusYears(1), today) + 1
+            compose.onNodeWithText("Evening · 1 of $length days").assertExists()
         }
     }
 
@@ -131,6 +115,8 @@ class PatternsFlowTest {
                     Surface { PatternsScreen(data, onDate = {}, onToday = {}) }
                 } }
             }
+            period("7 days")
+            tap("Medications")
             tap("Evening energy")
             compose.onNodeWithText("Morning energy").performClick()
             compose.onNodeWithContentDescription("Morning energy, 1 day with a rating.", substring = true).assertExists()
@@ -141,7 +127,7 @@ class PatternsFlowTest {
         }
     }
 
-    @Test fun followsCalendarDatesAndDrillsThroughGapsCountsAndMonths() {
+    @Test fun dailyEnergyOpensRecordedDatesAndSkipsTheGap() {
         var opened = ""
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
@@ -149,41 +135,15 @@ class PatternsFlowTest {
                     Surface { PatternsScreen(fixture, onDate = { opened = it }, onToday = {}) }
                 } }
             }
-            tap("Explore activity frequency")
-            compose.onNodeWithContentDescription("Work, 0 of 0, 1 missing").assertExists()
-            tap("Next morning’s energy")
-            compose.onNodeWithText("Two mornings later").performClick()
-            compose.onNodeWithContentDescription("Work, 1 of 1, 0 missing").assertExists()
-            tap("All levels and dates   ›")
-            inDialog("1 usable · 0 missing").assertExists()
-            inDialog("Very low 0 · Low 1 · Medium 0 · Fairly high 0 · High 0").assertExists()
-            inDialog("Work · ${today.format(shortDate)} · Low").performClick()
+            period("90 days")
+            assertRange(90)
+            tap("See daily energy")
+            compose.onNodeWithText(gap.format(longDate)).assertDoesNotExist()
+            compose.onNodeWithText(anchor.format(longDate)).assert(hasText("No entry") and hasText("Medium"))
+                .performScrollTo().performClick()
             compose.runOnIdle { assertEquals(anchor.toString(), opened) }
-            inDialog("Close").performClick()
-            tap("Look up an activity or symptom")
-            inDialog("Call").performClick()
-            inDialog("Next morning · No entry\nTwo mornings later · Low\nWorthwhile · Yes", true).assertExists()
-            inDialog("Close").performClick()
-            tap("‹  Patterns")
-            tap("Explore symptom ratings")
-            tap("Brain fog")
-            inDialog("Energy").performClick()
-            tap("Timeline as text")
-            val gapRow = dialog and hasText(gap.format(longDate)) and hasText("Morning · No entry\nEvening · No entry", substring = true)
-            compose.onNode(gapRow).assertExists()
-            inDialog("Close").performClick()
-            tap("‹  Patterns")
-            period("7 days", "90 days")
-            tap("Explore symptom ratings")
-            tap("Brain fog")
-            inDialog("Energy").performClick()
-            val month = YearMonth.from(today).format(monthLabel)
-            compose.onNodeWithContentDescription("Energy timeline", substring = true).assertExists()
-            tap("Explore a month")
-            inDialog(month).performClick()
-            compose.onNodeWithText("‹ Months   ·   $month").assertExists()
-            tap("Timeline as text")
-            inDialog(today.format(longDate)).assertExists()
+            home()
+            assertRange(90)
         }
     }
 }

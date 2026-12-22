@@ -6,6 +6,10 @@ ChilliBook is an Android diary for people living with ME/CFS. A single answer sa
 
 ![Pastel morning check-in, grouped Work, a Cooking pin and filtered History on Android](verification/1.6/running-screens.png)
 
+## Explore your diary
+
+In Patterns, choose 7, 28 or 90 days to read a reflection, or select your own dates. Open Connections to see how your activities, symptoms and energy varied together. Tap a date to revisit the entry in History. [See examples from a fictional diary](verification/patterns-preview/README.md).
+
 ## Privacy and updates
 
 Your diary lives in a local Room database. Check-ins, charts and reminders work offline. ChilliBook contacts GitHub when you choose to check for or download a release. GitHub receives ordinary download request information such as the IP address. JSON backups contain readable health data.
