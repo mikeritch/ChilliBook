@@ -13,13 +13,13 @@ internal fun PatternIndex.extraContexts(start: LocalDate, end: LocalDate): List<
     aboveMedian({ it.steps }) { limit, values ->
         DaySplit("steps", "Steps", "More steps", "Fewer steps",
             "you took more steps", "you took fewer steps", "Steps", values,
-            "More than $limit steps compared with $limit or fewer, using the lower median of recorded days.")
+            "The bars compare days above $limit steps with days at or below $limit.")
     }
     aboveMedian({ it.sleepMinutes }) { limit, values ->
         val duration = sleepDuration(limit)
         DaySplit("sleep-duration", "Sleep duration", "Longer sleep", "Shorter sleep",
             "you slept longer", "you slept less", "Sleep", values,
-            "More than $duration compared with $duration or less, using the lower median of recorded nights.")
+            "The bars compare nights above $duration with nights of $duration or less.")
     }
 
     val dates = (days.keys + activities.keys + checks.keys.map { it.first })
@@ -37,7 +37,7 @@ internal fun PatternIndex.extraContexts(start: LocalDate, end: LocalDate): List<
         add(DaySplit(name, "${name.replaceFirstChar { it.uppercase() }} timing", "Evening", "Earlier only",
             "you logged $name in the evening", "you logged $name only earlier in the day", "Daily life",
             answers { key -> days[key]?.let(timing)?.takeIf { it.isNotEmpty() }?.contains("Evening") },
-            "Only days with a recorded time for $name are included."))
+            "This compares evening $name with days when you only had it earlier."))
     }
     eveningDrink("caffeine") { it.caffeineTimes }
     eveningDrink("alcohol") { it.alcoholTimes }
@@ -59,5 +59,5 @@ internal fun PatternIndex.extraContexts(start: LocalDate, end: LocalDate): List<
         answers { key ->
             activities[key]?.filter { it.restKind == null }?.flatMap { it.demands }
                 ?.takeIf { it.isNotEmpty() }?.any { it == "Physical" || it == "Upright" }
-        }, "Only days with at least one recorded activity demand are included."))
+        }, "These are days when you recorded what an activity involved."))
 }

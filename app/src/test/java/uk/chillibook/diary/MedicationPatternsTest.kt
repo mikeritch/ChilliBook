@@ -27,7 +27,7 @@ class MedicationPatternsTest {
         val earlier = listOf(0, UNRATED_SYMPTOM, 2, null).map { MedicationReading(date, date, false, it) }
         val later = listOf(MedicationReading(date, date, false, 1), MedicationReading(date, date, true, 3))
         val story = medicationWeekStory(earlier, later, MedicationMeasure.EveningSymptom, "Headache")
-        assertEquals("Too few ratings to compare.", story.title)
+        assertEquals("There aren’t enough entries to compare these weeks yet.", story.title)
         assertTrue(story.detail.contains("2 days in the first week and 1 day in the second"))
     }
 
@@ -40,14 +40,14 @@ class MedicationPatternsTest {
         val earlier = rows(0, 0, 2, 2)
         val later = rows(1, 1, 1)
         val overlap = medicationWeekStory(earlier, later, MedicationMeasure.Evening, "")
-        assertEquals("The typical ratings overlapped.", overlap.title)
+        assertEquals("There was no clear change in your evening energy between the two weeks.", overlap.title)
         assertTrue(overlap.detail.contains("very low to medium"))
-        assertEquals("Evening energy was higher.",
+        assertEquals("In the second week, your evening energy tended to be higher.",
             medicationWeekStory(earlier, rows(3, 3, 4), MedicationMeasure.Evening, "").title)
-        assertEquals("Evening brain fog was milder.",
+        assertEquals("In the second week, your brain fog tended to feel milder in the evening.",
             medicationWeekStory(rows(3, 2, 2), later, MedicationMeasure.EveningSymptom, "Brain fog").title)
         val same = medicationWeekStory(later, rows(0, 1, 2), MedicationMeasure.Morning, "")
-        assertEquals("Morning energy was about the same.", same.title)
+        assertEquals("In the second week, your morning energy tended to be about the same.", same.title)
         assertEquals("Your typical rating was low in both weeks.", same.detail)
     }
 

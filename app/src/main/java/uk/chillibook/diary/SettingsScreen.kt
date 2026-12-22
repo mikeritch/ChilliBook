@@ -45,7 +45,7 @@ internal fun SettingsScreen(
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             busy = true
-            fileStatus = "Writing backup…"
+            fileStatus = "Saving backup…"
             try {
                 withContext(Dispatchers.IO) {
                     val json = Backup.encode(diary)
@@ -58,7 +58,7 @@ internal fun SettingsScreen(
             } catch (_: Backup.LimitExceeded) {
                 fileStatus = "The diary exceeds the backup limit of 8,388,608 characters or 250,000 values."
             } catch (_: Exception) {
-                fileStatus = "Couldn’t write the backup. Choose a destination and try again."
+                fileStatus = "Couldn’t save the backup. Try saving it somewhere else."
             } finally {
                 busy = false
             }
@@ -80,7 +80,7 @@ internal fun SettingsScreen(
             } catch (_: Backup.LimitExceeded) {
                 fileStatus = "This file exceeds the backup limit of 8,388,608 characters or 250,000 values."
             } catch (_: Exception) {
-                fileStatus = "Couldn’t restore this file. Choose a valid ChilliBook backup."
+                fileStatus = "Couldn’t read this file as a ChilliBook backup. Your diary hasn’t changed."
             } finally {
                 busy = false
             }
@@ -110,7 +110,7 @@ internal fun SettingsScreen(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             QuestionText("Your diary backup")
             if (!resetting) UpdateBackupRecovery(updateBackup, updateBackupAt, onRestore = restore)
-            Text("A backup contains readable health data, including your entries and settings. The location you choose may sync the file to the cloud.")
+            Text("Anyone with the backup file can read your health data and settings. The folder you choose may sync to the cloud.")
             Button(onClick = {
                 fileStatus = ""
                 create.launch("ChilliBook-${LocalDate.now()}.json")
@@ -144,8 +144,8 @@ internal fun SettingsScreen(
         AlertDialog(onDismissRequest = { resetStep = 0 },
             title = { Text(if (final) "Permanently erase this diary?" else "Reset all diary data?") },
             text = {
-                Text(if (final) "Every entry on this device will be permanently deleted. This cannot be undone."
-                    else "This permanently removes your entries and the automatic update backup, resets your settings and turns off reminders. Backups you exported are kept.")
+                Text(if (final) "This permanently deletes every diary entry on this device. You can’t undo it."
+                    else "This deletes your entries and the automatic update backup. It also resets your settings and turns off reminders. You’ll keep any backups you exported.")
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -169,8 +169,8 @@ internal fun SettingsScreen(
                         1 -> dates.first()
                         else -> "${dates.first()} to ${dates.last()}"
                     })
-                    Text("${imported.days.size} day records\n${imported.checks.size} check-ins\n${imported.activities.size} activity entries\n${imported.courses.size} medication courses\n${imported.doses.size} dose records")
-                    Text("Restoring this backup replaces all entries and settings on this device.")
+                    Text("Days with diary entries: ${dates.size}\nCheck-ins: ${imported.checks.size}\nActivities: ${imported.activities.size}\nMedication courses: ${imported.courses.size}\nDose records: ${imported.doses.size}")
+                    Text("This backup will replace all diary entries and settings on this device. You’ll lose any changes you made since the backup.")
                 }
             }, confirmButton = {
                 TextButton(onClick = { preview = null; restore(imported) }) { Text("Replace diary") }

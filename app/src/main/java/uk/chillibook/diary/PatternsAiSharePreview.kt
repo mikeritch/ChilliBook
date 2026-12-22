@@ -44,7 +44,7 @@ internal fun PatternsAiSharePreview(share: PatternsAiShare, start: LocalDate, en
                 OutlinedButton(onClick = back) { Text("‹  Patterns") }
                 Text("Share to AI App", Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
-                Text("${share.rows.size} days · ${start.format(dateFormat)} – ${end.format(dateFormat)}",
+                Text("${if (share.rows.size == 1) "1 day" else "${share.rows.size} days"} · ${start.format(dateFormat)} – ${end.format(dateFormat)}",
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -52,17 +52,17 @@ internal fun PatternsAiSharePreview(share: PatternsAiShare, start: LocalDate, en
             Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = colors.primaryContainer,
                 contentColor = colors.onPrimaryContainer) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("What you’ll share", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                    Text("Question for the AI app", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     Text(share.prompt, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
         item("actions") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("This includes personal diary data. Choose an app you trust.",
+                Text("When you copy or share, the question comes with your daily entries. These can include symptoms and medication details. ChilliBook leaves out personal comments. Choose an app you trust.",
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (share.text.length > 200_000) {
-                    Text("This is too much text to send in one go. Pick a shorter date range to copy or share.")
+                    Text("There’s too much text to copy or share. Choose a shorter date range.")
                 } else PatternsShareActions(
                     first = { modifier ->
                         OutlinedButton(onClick = {
@@ -72,8 +72,8 @@ internal fun PatternsAiSharePreview(share: PatternsAiShare, start: LocalDate, en
                                 }
                             }
                             context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-                            message = "Copied to clipboard"
-                        }, modifier = modifier) { Text("Copy for AI") }
+                            message = "Question and entries copied to clipboard"
+                        }, modifier = modifier) { Text("Copy") }
                     },
                     second = { modifier ->
                         Button(onClick = {

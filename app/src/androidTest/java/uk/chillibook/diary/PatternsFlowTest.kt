@@ -57,7 +57,7 @@ class PatternsFlowTest {
                 } }
             }
             period("7 days", "28 days")
-            compose.onNodeWithContentDescription("Cooking, Second morning, 1 low out of 1 recorded readings. Open dates")
+            compose.onNodeWithContentDescription("Cooking, Second morning, 1 out of 1 rated low or very low. View dates")
                 .performScrollTo().performClick()
             inDialog("${cooking.plusDays(2).format(longDate)} · Morning · Low").performClick()
             compose.runOnIdle { assertEquals(cooking.toString(), opened) }
@@ -133,9 +133,9 @@ class PatternsFlowTest {
             }
             tap("Evening energy")
             compose.onNodeWithText("Morning energy").performClick()
-            compose.onNodeWithContentDescription("Morning energy, 1 rated dates.", substring = true).assertExists()
+            compose.onNodeWithContentDescription("Morning energy, 1 day with a rating.", substring = true).assertExists()
             tap("See recorded dose days")
-            compose.onNodeWithText("You recorded why you took it that day.").assertExists()
+            compose.onNodeWithText("You added a reason or note that day.").assertExists()
             compose.onNodeWithTag("medication-dose-day-$anchor").assert(hasText("1 dose · Recorded reason"))
             compose.onNodeWithTag("medication-dose-day-${today.minusDays(10)}").assertDoesNotExist()
         }

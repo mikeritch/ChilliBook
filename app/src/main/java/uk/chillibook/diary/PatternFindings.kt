@@ -33,7 +33,7 @@ internal fun eveningTrend(days: List<EnergyDay>): PeriodFinding? {
     val delta = groups.last().fraction - groups.first().fraction
     if (abs(delta) < .20f) return null
     val change = if (delta > 0) "more" else "less"
-    return PeriodFinding("You finished the day low on energy $change often in the second half of this period than in the first.", groups)
+    return PeriodFinding("You ended the day low on energy $change often in the second half of this period.", groups)
 }
 
 internal fun PatternIndex.workComparison(days: List<EnergyDay>): List<FindingGroup> {
@@ -60,9 +60,9 @@ internal fun workFinding(groups: List<FindingGroup>): String? {
 internal fun energyFinding(days: List<EnergyDay>): String {
     val paired = days.filter { it.drop != null }
     if (paired.isEmpty()) return if (days.none { it.am != null || it.pm != null })
-        "There are no energy entries for these dates yet."
-        else "Look for days with both check-ins to see how your energy changed by evening."
-    if (paired.size < 3) return "Only a few days have both readings. Try a wider date range to see whether anything repeats."
+        "You haven’t recorded your energy for these dates."
+        else "No day has both a morning and an evening energy entry."
+    if (paired.size < 3) return "Only a few days have both energy entries. Try a longer date range."
     val down = paired.count { it.drop == true }
     val up = paired.count { it.pm!! > it.am!! }
     return when {
@@ -70,7 +70,7 @@ internal fun energyFinding(days: List<EnergyDay>): String {
         down > paired.size / 2 -> "On most days you checked in twice, you had less energy by evening."
         up > paired.size / 2 -> "On most days you checked in twice, you had more energy by evening."
         paired.size - down - up > paired.size / 2 -> "Your morning and evening energy usually felt much the same."
-        else -> "There wasn’t a consistent change in your energy from morning to evening."
+        else -> "Your energy varied from morning to evening, with no clear pattern."
     }
 }
 
@@ -82,24 +82,24 @@ internal fun delayedDips(rows: List<EnergyDay>): List<EnergyDay> {
 
 internal fun followUpFinding(rows: List<EnergyDay>): String {
     val complete = rows.filter { it.complete }
-    if (complete.size < 3) return "There aren’t enough entries covering the evening and both mornings to tell whether a pattern repeats."
+    if (complete.size < 3) return "There aren’t enough entries to compare that evening with the next two mornings."
     val dips = delayedDips(complete)
     if (dips.isNotEmpty()) {
         return when {
-            dips.all { it.next!! <= 1 } -> "Even when you ended the day with medium or higher energy, you often woke up low on energy two mornings in a row."
-            dips.all { it.next!! > 1 } -> "Your energy often held up that evening and the next morning, then fell to low or very low two mornings later."
-            else -> "Even when your energy was at least medium that evening, it was often low two mornings later. Sometimes the dip had already started the next morning."
+            dips.all { it.next!! <= 1 } -> "Even when your energy held up that evening, you often felt low on energy both mornings afterwards."
+            dips.all { it.next!! > 1 } -> "Your energy often held up that evening and the next morning. The dip tended to come two mornings later."
+            else -> "Even when your energy held up that evening, it was often low two mornings later. Sometimes it had already fallen by the first morning."
         }
     }
     val low = listOf(complete.count { it.pm!! <= 1 }, complete.count { it.next!! <= 1 }, complete.count { it.second!! <= 1 })
     val high = low.max()
     val other = low.sortedDescending()[1]
     if (high == 0) return "On days with all three readings, you had at least medium energy at each check-in."
-    if ((high - other) * 4 < complete.size) return "Low energy didn’t consistently stand out at any one of these three check-ins."
+    if ((high - other) * 4 < complete.size) return "There was no clear time when you were most likely to feel low on energy."
     return when (low.indexOf(high)) {
-        0 -> "You were more often low on energy that evening than on either of the next two mornings."
-        1 -> "You were more often low on energy the next morning than that evening or the morning after."
-        else -> "Low energy showed up more often two mornings later than it did that evening or the next morning."
+        0 -> "You were more likely to feel low on energy that evening than on either of the next two mornings."
+        1 -> "You were most likely to feel low on energy the next morning."
+        else -> "You were most likely to feel low on energy two mornings later."
     }
 }
 
@@ -119,15 +119,15 @@ internal fun wearableFinding(days: List<EnergyDay>, readings: List<WearableReadi
         val label = if (sleep) (if (higher) "More sleep" else "Less sleep") else if (higher) "More steps" else "Fewer steps"
         FindingGroup(label, rows, rows.count { energy(it)!! <= 1 })
     }
-    val whenLow = if (sleep) "on mornings with more recorded sleep" else "the morning after days with more steps"
+    val whenLow = if (sleep) "after a longer night’s sleep" else "after days when you took more steps"
     val note = when {
         groups.isEmpty() || groups.any { it.days.size < 4 } -> if (sleep)
-            "There aren’t enough mornings with different sleep durations and energy readings to compare yet."
-            else "There aren’t enough step totals paired with the following morning’s energy to compare yet."
+            "There aren’t enough entries to compare how you felt after longer and shorter nights."
+            else "There aren’t enough days with both a step count and an energy entry the next morning."
         abs(groups.first().fraction - groups.last().fraction) < .25f -> if (sleep)
-            "Low energy was about as common on mornings with more recorded sleep as on mornings with less."
-            else "Low energy was about as common after higher and lower step days."
-        else -> "Low energy was " + (if (groups.first().fraction > groups.last().fraction) "more" else "less") + " common $whenLow."
+            "You woke up low on energy about as often after longer nights as after shorter ones."
+            else "You woke up low on energy about as often after days with more steps as after days with fewer."
+        else -> "You were " + (if (groups.first().fraction > groups.last().fraction) "more" else "less") + " likely to wake up low on energy $whenLow."
     }
     return WearableFinding(groups, note, split)
 }

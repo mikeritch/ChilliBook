@@ -26,7 +26,7 @@ internal fun TodayMedication(diary: Diary, date: String, slot: String, edit: ((D
             diary.scheduledRegimen(c, date)?.dueIn(slot) == true || records.any { it.courseId == c.id }
         }.sortedBy { it.name.lowercase() }
         if (courses.isEmpty() && diary.courses.isNotEmpty())
-            Text("No doses scheduled for this check-in.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("No doses are scheduled for this check-in.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         for (course in courses) key(course.id) {
             val regimen = diary.scheduledRegimen(course, date)
             val logs = records.filter { it.courseId == course.id }

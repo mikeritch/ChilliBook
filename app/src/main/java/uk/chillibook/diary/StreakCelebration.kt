@@ -56,7 +56,7 @@ internal fun StreakCelebration(
         else -> {
             val start = endedOn.minusDays(streak - 1L)
             val date = DateTimeFormatter.ofPattern(if (start.year == endedOn.year) "d MMM" else "d MMM yyyy")
-            "${start.format(date)} – ${endedOn.format(date)}\nYou checked in $streak days in a row. Well done!"
+            "${start.format(date)} – ${endedOn.format(date)}\nYou completed both check-ins for $streak days in a row. Well done!"
         }
     }
     val time = remember(streak) { Animatable(0f) }

@@ -90,7 +90,7 @@ internal fun UpdateBackupRecovery(backup: UpdateBackup, savedAt: Long?, onRestor
             } else {
                 Text("You can export this copy now and restore it from Settings once the diary opens again.")
             }
-            Text("The exported file contains readable health data. Your chosen location may sync it to the cloud.")
+            Text("Anyone with the exported file can read your health data and settings. The folder you choose may sync to the cloud.")
             OutlinedButton(onClick = {
                 status = ""
                 val date = Instant.ofEpochMilli(savedAt).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -117,8 +117,8 @@ internal fun UpdateBackupRecovery(backup: UpdateBackup, savedAt: Long?, onRestor
                         1 -> dates.first()
                         else -> "${dates.first()} to ${dates.last()}"
                     })
-                    Text("${imported.days.size} day records\n${imported.checks.size} check-ins\n${imported.activities.size} activity entries\n${imported.courses.size} medication courses\n${imported.doses.size} dose records")
-                    Text("Restoring the update backup replaces all entries and settings, including entries saved or edited since the backup.")
+                    Text("Days with diary entries: ${dates.size}\nCheck-ins: ${imported.checks.size}\nActivities: ${imported.activities.size}\nMedication courses: ${imported.courses.size}\nDose records: ${imported.doses.size}")
+                    Text("The update backup will replace all diary entries and settings on this device. You’ll lose any changes you made since the backup.")
                 }
             },
             confirmButton = {

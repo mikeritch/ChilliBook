@@ -36,10 +36,27 @@ class CombinedObservationsTest {
             assertEquals(11, connection.result.total)
             assertEquals(6, connection.result.yes.size)
             assertTrue(connection.result.repeated())
-            assertTrue(connection.observation(set).contains(if (reversed) "less common" else "more common"))
-            assertTrue(connection.observation(set).contains("first morning"))
+            assertTrue(connection.observation(set).contains(if (reversed) "less likely" else "more likely"))
+            val note = connection.observation(set)
+            assertTrue(note.contains("two mornings later"))
+            assertTrue(note.contains("brain fog was worse that evening"))
+            assertTrue(note.contains("first morning"))
+            val underHeading = connection.observation(set, scopeInHeading = true)
+            assertTrue(underHeading.startsWith("When your brain fog was worse that evening,"))
+            assertTrue(underHeading.contains("two mornings later"))
+            assertTrue(note.startsWith("On shopping days,"))
             assertTrue(set.suggestions(connection.scope).any { it.key == connection.key })
         }
+    }
+
+    @Test fun missingFirstMorningsCannotSupportAStoryAboutBoth() {
+        val set = sample()
+        val incomplete = set.copy(outcomes = set.outcomes.map {
+            if (it.id == "energy1") it.copy(readings = emptyMap()) else it
+        })
+        val note = example(incomplete).observation(incomplete)
+        assertTrue(note.contains("two mornings later"))
+        assertFalse(note.contains("first morning"))
     }
 
     @Test fun missingOrUnratedSymptomsAreNeverNo() {

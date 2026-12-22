@@ -42,7 +42,7 @@ internal fun medicationWeekStory(before: List<MedicationReading>, after: List<Me
     val subject = measure.subject(symptom)
     if (earlier.size < 3 || later.size < 3) {
         fun dayCount(size: Int) = if (size == 1) "1 day" else "$size days"
-        return MedicationWeekStory("Too few ratings to compare.",
+        return MedicationWeekStory("There aren’t enough entries to compare these weeks yet.",
             "You rated ${subject.lowercase()} on ${dayCount(earlier.size)} in the first week and ${dayCount(later.size)} in the second.")
     }
     // Keep both middle categories when an ordinal sample has two different middle ratings.
@@ -59,7 +59,14 @@ internal fun medicationWeekStory(before: List<MedicationReading>, after: List<Me
         to == from -> "about the same"
         else -> null
     }
-    val title = direction?.let { "$subject was $it." } ?: "The typical ratings overlapped."
+    val title = when {
+        direction == null -> "There was no clear change in your ${subject.lowercase()} between the two weeks."
+        measure.symptom -> {
+            val time = if (measure.slot == "am") "morning" else "evening"
+            "In the second week, your ${symptomName(symptom)} tended to feel $direction in the $time."
+        }
+        else -> "In the second week, your ${subject.lowercase()} tended to be $direction."
+    }
     val detail = if (from == to) "Your typical rating was ${describe(from)} in both weeks."
         else "Your typical rating was ${describe(from)} in the first week and ${describe(to)} in the second."
     return MedicationWeekStory(title, detail)
@@ -112,11 +119,11 @@ internal fun MedicationWeeks(diary: Diary, index: PatternIndex, event: Medicatio
     }
     weeks.forEachIndexed { i, rows ->
         val title = if (i == 0) {
-            if (event.stop) "Week ending on the last day" else "Week before"
+            if (event.stop) "Week ending on the last day of the course" else "Week before"
         } else if (event.stop) "Week after stopping" else "Week from ${start.format(weekDate)}"
         MedicationWeekRow(rows, title, measure, subject, today, openDate)
     }
-    val legend = if (measure.symptom) "Taller bars mean stronger ${symptom.lowercase()}. ○ Severity unrated."
+    val legend = if (measure.symptom) "Taller bars mean higher severity. ○ Symptom logged without a rating."
         else "Taller bars mean higher energy."
     Text("$legend  – Not recorded." + if (weeks.flatten().any { it.ahead }) "  · Still ahead." else "",
         style = MaterialTheme.typography.bodySmall)

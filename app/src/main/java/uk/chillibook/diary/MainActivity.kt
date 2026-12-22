@@ -139,6 +139,7 @@ private fun DiaryHome(vm: DiaryViewModel, localDay: String, target: ReminderTarg
     var tab by rememberSaveable { mutableStateOf("Today") }
     var medications by rememberSaveable { mutableStateOf(false) }
     var medTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    var patternHome by rememberSaveable { mutableIntStateOf(0) }
     var patternVisit by rememberSaveable { mutableIntStateOf(0) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var detail by rememberSaveable { mutableStateOf<String?>(null) }
@@ -277,7 +278,7 @@ private fun DiaryHome(vm: DiaryViewModel, localDay: String, target: ReminderTarg
                                 "Today" -> TodayScreen(diary,saved,date,slot,{date=it},{slot=it},{ change -> vm.editCheckIn(date, change) },vm.status,vm::retry) { medications = true }
                                 "History" -> HistoryScreen(diary, { medications = true }) { detail=it }
                                 else -> if (BuildConfig.DEBUG) PatternsPreview(diary, { detail = it },
-                                    { tab = "Today"; date = LocalDate.now().toString() }, medTarget)
+                                    { tab = "Today"; date = LocalDate.now().toString() }, medTarget, patternHome)
                                 else PatternsScreen(diary,{detail=it},{tab="Today"; date=LocalDate.now().toString()}, medTarget)
                             }
                         }
@@ -289,6 +290,7 @@ private fun DiaryHome(vm: DiaryViewModel, localDay: String, target: ReminderTarg
                     listOf("Today" to R.drawable.nav_today,"History" to R.drawable.nav_history,"Patterns" to R.drawable.nav_patterns)
                         .forEach { (name, icon) ->
                             NavigationBarItem(selected = tab == name && !settings, onClick = {
+                                if (tab == "Patterns" && name == tab && !settings && !medications) patternHome++
                                 settings = false; medications = false; detail = null; editing = false; tab = name
                             }, icon = { Icon(painterResource(icon), null, Modifier.size(22.dp)) },
                             label = { Text(name) }, colors = NavigationBarItemDefaults.colors(

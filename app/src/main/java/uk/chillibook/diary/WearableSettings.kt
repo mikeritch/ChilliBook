@@ -34,7 +34,7 @@ internal fun WearableSettings(vm: DiaryViewModel) {
         PermissionController.createRequestPermissionResultContract()
     ) { granted ->
         if (granted.any(WearableHealthConnect.permissions::contains)) vm.setWearableEnabled(true)
-        else connectionMessage = "Allow steps or sleep in Health Connect to import readings."
+        else connectionMessage = "To import readings, give ChilliBook access to steps or sleep in Health Connect."
     }
     DisposableEffect(lifecycle, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -46,7 +46,7 @@ internal fun WearableSettings(vm: DiaryViewModel) {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         QuestionText("Steps and sleep")
-        Text("Import daily steps and sleep sessions from Health Connect, including Mi Fitness when it shares there.")
+        Text("Import steps and sleep from Health Connect. This includes readings that Mi Fitness shares with Health Connect.")
         val button = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         if (availability == HealthConnectClient.SDK_AVAILABLE) {
             if (vm.wearableEnabled) {
@@ -71,11 +71,11 @@ internal fun WearableSettings(vm: DiaryViewModel) {
                     } catch (_: ActivityNotFoundException) {
                         connectionMessage = "Couldn’t open Health Connect permissions. Try again from Android Settings."
                     }
-                }, modifier = button) { Text("Connect Health Connect") }
+                }, modifier = button) { Text("Set up sync") }
             }
         } else {
             Text(if (availability == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED)
-                "Install or update Health Connect in Android, then come back here."
+                "Install or update Health Connect, then return here."
             else "Health Connect isn’t available on this device.")
         }
         val message = if (vm.wearableSyncing) "Syncing readings…" else connectionMessage ?: vm.wearableStatus
@@ -92,7 +92,7 @@ class HealthPermissionsActivity : ComponentActivity() {
                     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(22.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         QuestionText("Health Connect privacy")
-                        Text("ChilliBook reads steps and sleep with your permission. It saves daily step totals, available hourly readings, and sleep periods by wake date so you can see them alongside your diary.")
+                        Text("You choose whether ChilliBook can read your steps, sleep or both. It saves daily step totals and hourly counts when available. Sleep appears on the day you woke up.")
                         Text("Imported readings stay on this device unless you export a diary backup. Pause sync in ChilliBook or change access in Health Connect at any time.")
                         OutlinedButton(onClick = { finish() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Done") }
                     }

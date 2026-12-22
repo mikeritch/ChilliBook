@@ -15,24 +15,30 @@ internal data class DaySplit(
 
 internal data class DayScope(val name: String?, val dates: Set<LocalDate>) {
     val label get() = name ?: "All days"
-    val intro get() = when (name) {
-        null -> ""
-        "Work" -> "On workdays, "
-        "Household" -> "On days with household tasks, "
-        "Socialising" -> "On days you socialised, "
-        REST_GROUP -> "On days you rested or napped, "
-        "Shopping" -> "On shopping days, "
-        "Cooking" -> "On days you cooked, "
-        "Cleaning" -> "On days you cleaned, "
-        "Walking" -> "On days you went for a walk, "
-        "Rest", "Quiet rest" -> "On days you rested, "
-        "Nap" -> "On days you had a nap, "
-        "Meetings" -> "On days you had meetings, "
-        "Call" -> "On days you had a call, "
-        "Commute" -> "On days you commuted, "
-        "Laundry" -> "On days you did laundry, "
-        else -> "On days you logged “$name”, "
-    }
+    val intro get() = activityIntro(name)
+}
+
+internal fun activityIntro(name: String?) = when (name) {
+    null -> ""
+    "Work" -> "On workdays, "
+    "Household" -> "On days you did housework, "
+    "Socialising" -> "On days you socialised, "
+    REST_GROUP -> "On days you rested or napped, "
+    "Shopping" -> "On shopping days, "
+    "Cooking" -> "On days you cooked, "
+    "Cleaning" -> "On days you cleaned, "
+    "Walking" -> "On days you went for a walk, "
+    "Rest", "Quiet rest" -> "On days you rested, "
+    "Nap" -> "On days you had a nap, "
+    "Meetings" -> "On days you had meetings, "
+    "Call" -> "On days you had a call, "
+    "Commute" -> "On days you commuted, "
+    "Visit" -> "On days you recorded a visit, "
+    "Meal out" -> "On days you ate out, "
+    "Coffee/Pub" -> "On days you went out for coffee or to the pub, "
+    "Focused work" -> "On days you did focused work, "
+    "Laundry" -> "On days you did laundry, "
+    else -> "On days you recorded “${name.removePrefix("Context · ")}”, "
 }
 
 internal data class ObservationReading(val hit: Boolean, val value: String)
@@ -67,7 +73,7 @@ internal fun PatternIndex.observationSet(start: LocalDate, end: LocalDate): Obse
                 add(DaySplit("sym-$slot-$name", "$name · $time", "Moderate or strong", if (mild) "Mild" else "Mild or none",
                     "you rated $time ${name.lowercase()} moderate or strong",
                     "you rated it ${if (mild) "mild" else "mild or absent"}", "Symptoms", values,
-                    "Only $time ratings of ${name.lowercase()} count. Unrated and missing entries stay out of both groups."))
+                    "This compares $time ratings for ${symptomName(name)}. Days without a rating don’t count."))
             }
         }
         for (factor in Factor.entries) {
@@ -81,7 +87,7 @@ internal fun PatternIndex.observationSet(start: LocalDate, end: LocalDate): Obse
                 add(DaySplit("factor-$factor-$previous", factor.label + if (previous) " · day before" else "",
                     yes, no, "you $action$time", "you didn’t", "Activities",
                     answers { d -> (if (previous) d.minusDays(1) else d).takeIf { it >= start }?.let { status(it, factor) } },
-                    "Uses recorded Yes and No answers for ${factor.label.lowercase()}$time, including matching activities."))
+                    "Your answers and activities show whether you $action$time."))
             }
         }
         addAll(extraContexts(start, end))
@@ -93,7 +99,7 @@ internal fun PatternIndex.observationSet(start: LocalDate, end: LocalDate): Obse
             add(DaySplit("logged-$tag", tag, "Logged", "Other entries only",
                 "you logged “$tag”", "you logged other activities only", "Activities",
                 activityDays.associateWith { it in other.dates },
-                "Only dates with an activity entry count. A missing “$tag” entry doesn’t mean you didn’t do it."))
+                "These are days when you recorded activities. You may have done “$tag” on other days too."))
         }
         add(DaySplit("repeat", "Consecutive workdays", "Worked both days", "After a day off",
             "you worked two days in a row", "you worked after a day off", "Activities",
@@ -133,7 +139,7 @@ internal fun PatternIndex.observationSet(start: LocalDate, end: LocalDate): Obse
             add(DaySplit("med-$key", "$name · $slot", "Marked taken", "Marked skipped",
                 "you marked the $slot dose of $name as taken", "you marked it as skipped", "Medication",
                 doses.associate { LocalDate.parse(it.date) to (it.status == "Taken") },
-                "Only explicitly recorded doses are included. These dates can’t tell you whether the medicine made a difference."))
+                "This compares doses you marked as taken or skipped. It leaves out assumed doses and can’t show whether the medicine caused a change."))
         }
     }.filter { it.values.isNotEmpty() }
     val outcomes = buildList {

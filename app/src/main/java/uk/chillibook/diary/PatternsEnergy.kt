@@ -105,10 +105,10 @@ internal fun PatternsEnergy(index: PatternIndex, start: LocalDate, end: LocalDat
         }
         val note = when {
             series.points.none { it.morning != null || it.evening != null } -> "No energy readings in this period."
-            series.paired == 0 -> "There are no paired morning and evening readings in this period."
-            series.paired == 1 -> if (series.lower == 1) "Your energy was lower by evening on the one day you recorded both."
-                else "On the one day you recorded both, your evening energy was the same or higher."
-            else -> "Your energy was lower by evening on ${series.lower} of the ${series.paired} days you recorded both."
+            series.paired == 0 -> "No day in this period has both a morning and an evening energy rating."
+            series.paired == 1 -> if (series.lower == 1) "On the one day you rated your energy twice, it was lower in the evening."
+                else "On the one day you rated your energy twice, it was the same or higher in the evening."
+            else -> "Your energy was lower by evening on ${series.lower} of the ${series.paired} days with both morning and evening ratings."
         }
         if (onChooseEnd != null) Text(note, style = type.bodyMedium)
         if (series.points.none { it.morning != null || it.evening != null }) PatternsLink("Go to Today", onToday)

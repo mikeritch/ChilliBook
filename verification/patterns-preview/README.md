@@ -2,7 +2,7 @@
 
 **Recommendation** — keep the energy chart on the first screen. Put one useful observation directly above it and make the next tap answer “Which days was that true for?” Let people choose how far they want to go, from a quick read to the original diary entry.
 
-This is a local debug preview on `codex/patterns-preview`. It uses the diary open in the debug app. The [large text view](range-large.png) uses 150% text. The emulator screenshots below use fictional data from [the 120-day generator](../../scripts/patterns-preview.py). The original layout is available at the bottom of the overview.
+This is a local debug preview on `codex/patterns-preview`. It uses the diary open in the debug app. The [large text view](range-large.png) uses 150% text. The emulator screenshots below use fictional data from [the 120-day generator](../../scripts/patterns-preview.py). Screenshots from earlier previews show some older labels. The release build still uses the original layout.
 
 | Overview | Same morning energy | Follow an activity |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ This is a local debug preview on `codex/patterns-preview`. It uses the diary ope
 1. **Compare workdays and days off → All mornings → Low morning energy**. In this sample the difference is still visible after narrowing the comparison. Tap a bar and open one of the dates. This is a way to check one alternative explanation. Workload, sleep and other activities could still differ.
 2. **Activities → Work → Shopping → See when energy dipped later**. On 12 December the evening entry was Medium. The following mornings were Low and Very low. Open the day and go back to pick up the same comparison. Look at [the dates](shopping-evidence.png) alongside [the original grid](before2.png).
 3. **Tap the date → 90 days → Apply**. [Compare the two halves](trend-details.png). Tap a week to inspect its daily readings. Pick From and To for any other span. The side arrows move through the diary. Try [52 days](custom52.png) and the [preceding 52 days](previous52.png).
-4. Scroll to **View original layout** to compare the old and new designs with the same entries. The original starts at its usual seven days.
+4. Tap **Patterns** in the bottom bar to return to the overview with the same dates. In Activities, Symptoms and Sleep, open the calendar, timeline or sleep stages without leaving the page.
 
 ## Screen-by-screen decisions
 
@@ -21,7 +21,7 @@ This is a local debug preview on `codex/patterns-preview`. It uses the diary ope
 | --- | --- | --- |
 | [Overview](patterns-before.png) | An end date inside Energy changes every chart. There are multiple screens of graphs before the last topic. | One [date control](range.png) shared by the main topic pages. The preview opens at 28 days to give comparisons more diary entries. Retain 7, 28, 90 and All time. Put optional sharing after the topics. |
 | Energy and daily readings | The chart describes the evening drop but leaves the user to figure out when it happens. | Keep the interactive points and gaps. Offer a workday comparison and a way to match morning energy. For longer ranges compare earlier and later evenings. |
-| Activities and frequency | The old cells can compare different sets of dates. A single low reading can look more important than a recurring pattern. | Use the same complete dates for each of the three bars. Keep partial records in the list. Preserve the frequency grid as a separate route for “when did I do this?” Next, take the selected activity into the grid and distinguish historical custom names from built-ins. |
+| Activities and frequency | The old cells can compare different sets of dates. A single low reading can look more important than a recurring pattern. | Use the same complete dates for each of the three bars. Keep partial records in the list. Expand the activity calendar on the same page to see when you did each activity. Next, take the selected activity into the grid and distinguish historical custom names from built-ins. |
 | [Symptoms](symptom.png) | A zero denominator looks like mild symptoms. Brain fog opens first even when it was never logged. | Lead with the most frequently recorded symptom, compare mornings and evenings on the same days and label unrated entries. Next, offer a symptom overlay on activity follow-ups, with unrated days separate. |
 | [Sleep](sleep-lens.png) and stages | The [old pair of graphs](before0.png) leaves the connection to energy implicit. | Compare sleep duration with energy on the wake date. Keep the stage timelines and multiple sessions. Next, separate overnight sleep and naps where the source supports that distinction. |
 | [Steps](step-lens.png) | A high point has little context, especially when the next morning is missing. | Pair steps with the following morning. Retain actual zeroes. Show the dividing value and supporting days. Next, add the second morning and display each step total beside the date. |
@@ -39,13 +39,17 @@ The sentences are rule-based and calculated locally. They describe the saved ent
 
 ## Before release
 
-Keep the preview separate until the owner reviews it. The older frequency, severity, sleep-stage and medication detail screens still use their existing navigation. Unify those back labels, keep the chosen filters through every drill-down, and show an explicit comparison against a second user-selected range. Check sparse and irregular real-world logging, long histories, dark mode and TalkBack before promoting the design. No release, database migration or model installation is part of this preview.
+Keep the preview separate until the owner reviews it. Medication changes still have their own detail page. Check that filters survive the return from a diary entry and consider letting people compare two date ranges. Check sparse and irregular real-world logging, long histories, dark mode and TalkBack before promoting the design. No release, database migration or model installation is part of this preview.
 
 ## Connections preview
 
-Open **Patterns → Connections**, choose a period, then choose All days, an activity or a recorded context. The first cards show repeated differences. Tap one to check it or use **Make a comparison** to investigate a different question. **Activities → Explore connections** starts with the activity already selected.
+| Shopping days | The same finding with its chart open |
+| --- | --- |
+| ![Evening brain fog and the next two mornings](plain-cards.png) | ![Low energy two mornings later by evening brain fog severity](plain-evidence.png) |
 
-Try **90 days → Shopping → Brain fog · evening**. The 120-day demonstration diary deliberately includes similar first mornings but very different second mornings. A stronger symptom means moderate or strong, compared with mild or explicitly absent. Missing severity is unknown. Tap a bar for the underlying dates, including exceptions, and open any of them in History. The panel comparing both mornings uses a common subset so the groups stay the same as time passes. The optional starting-energy filter picks the rating with the best coverage in both groups before looking at the outcome.
+Open Patterns → Connections and choose a date range. Use Days to look at the whole diary, an activity or a recorded context. Tap a finding to see its chart directly below it. Use Choose what to compare to ask a different question. From Activities, tap See patterns on these days to keep the selected activity.
+
+Try **90 days → Shopping → Evening brain fog**. The 120-day demonstration diary deliberately includes similar first mornings but very different second mornings. A stronger symptom means moderate or strong, compared with mild or explicitly absent. Missing severity is unknown. Tap a bar for the underlying dates, including exceptions, and open any of them in History. The panel comparing both mornings uses a common subset so the groups stay the same as time passes. The optional starting-energy filter picks the rating with the best coverage in both groups before looking at the outcome.
 
 The preview checks different combinations of activities, prior-day answers, stress, demands, effort, rest timing and repetition, drink timing, sleep, steps, symptoms, morning energy and other diary answers. It can describe the same evening, the following three mornings, delayed dips, recovery, waking refreshed, wellbeing and symptom severity. Manually comparing recorded medication doses excludes assumed doses. An unlogged activity is identified as unlogged. A day without recorded activities is excluded from comparisons of individual activity tags.
 

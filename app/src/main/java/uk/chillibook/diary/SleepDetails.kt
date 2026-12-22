@@ -189,12 +189,12 @@ internal fun SleepDetails(reading: WearableReading) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val durationLabel = sleepLength(duration)
             Text(
-                if (periods.size > 1) "$durationLabel total across sleep periods"
-                else "$durationLabel recorded session",
+                if (periods.size > 1) "$durationLabel in total"
+                else "Recorded duration · $durationLabel",
                 style = type.titleMedium,
             )
             if (periods.isEmpty()) {
-                SupportingSleepText("Session times unavailable.")
+                SupportingSleepText("Start and wake times unavailable.")
                 SupportingSleepText("No sleep stages recorded.")
                 reading.sleepSource?.takeIf(String::isNotBlank)?.let { SupportingSleepText("Source · $it") }
             }
@@ -253,16 +253,9 @@ private data class SleepDay(
     val seconds: Long,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SleepPatterns(
-    readings: List<WearableReading>,
-    start: LocalDate,
-    end: LocalDate,
-    onDate: (String) -> Unit,
-    onBack: () -> Unit,
-) {
-    val days = remember(readings, start, end) {
+private fun sleepDays(readings: List<WearableReading>, start: LocalDate, end: LocalDate): List<SleepDay> {
+    return remember(readings, start, end) {
         readings.mapNotNull { reading ->
             val date = LocalDate.parse(reading.date)
             if (date !in start..end) return@mapNotNull null
@@ -271,13 +264,110 @@ internal fun SleepPatterns(
             SleepDay(date, reading, periods, duration)
         }.sortedByDescending { it.date }
     }
-    val scale = remember(days) { maxOf(days.maxOfOrNull { it.seconds } ?: 0, 3_600) }
+}
+
+private fun sleepScale(days: List<SleepDay>) = maxOf(days.maxOfOrNull { it.seconds } ?: 0, 3_600)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SleepSummary(days: List<SleepDay>, start: LocalDate, end: LocalDate, scale: Long) {
     val stages = remember(days) {
         days.flatMap { it.periods.singleOrNull()?.window?.spans.orEmpty() }.map { it.stage }.toSet()
     }
     val type = MaterialTheme.typography
+    if (days.isEmpty()) {
+        Text("No sleep readings in this period.", style = type.bodyMedium)
+    } else {
+        val totalDays = end.toEpochDay() - start.toEpochDay() + 1
+        Text("Sleep readings on ${days.size} of $totalDays days", style = type.bodyMedium)
+        SupportingSleepText("Each bar shows the recorded duration. A full bar is ${sleepLength(scale)}.")
+        if (stages.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (stage in Stage.entries) if (stage in stages) StageLabel(stage)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SleepRow(
+    sleepDay: SleepDay,
+    scale: Long,
+    expanded: String?,
+    onDate: (String) -> Unit,
+    onExpand: (String?) -> Unit,
+) {
+    val type = MaterialTheme.typography
     val clock = sleepClock()
-    val day = DateTimeFormatter.ofPattern("EEE d MMM yyyy")
+    val day = remember { DateTimeFormatter.ofPattern("EEE d MMM yyyy") }
+    val open = expanded == sleepDay.reading.date
+    Column {
+        Column(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                onExpand(if (open) null else sleepDay.reading.date)
+            }.semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
+                .heightIn(min = 48.dp).padding(vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("${sleepDay.date.format(day)} · ${sleepLength(sleepDay.seconds)}", Modifier.weight(1f), style = type.titleSmall)
+                Text(if (open) "⌃" else "⌄", Modifier.clearAndSetSemantics {},
+                    style = type.titleMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            val window = sleepDay.periods.singleOrNull()?.window
+            SupportingSleepText(
+                when {
+                    window != null -> "Start ${window.start.format(clock)} · Wake ${window.end.format(clock)}"
+                    sleepDay.periods.isNotEmpty() -> "${sleepDay.periods.size} sleep periods"
+                    else -> "Only the duration is available"
+                },
+            )
+            SleepStrip(window?.spans.orEmpty(), sleepDay.seconds, scale, detailed = false)
+        }
+        if (open) {
+            SleepDetails(sleepDay.reading)
+            PatternsLink("Open diary entry") { onDate(sleepDay.reading.date) }
+        }
+        HorizontalDivider()
+    }
+}
+
+@Composable
+internal fun SleepHistory(
+    readings: List<WearableReading>,
+    start: LocalDate,
+    end: LocalDate,
+    openDate: (String) -> Unit,
+) {
+    val days = sleepDays(readings, start, end)
+    val scale = remember(days) { sleepScale(days) }
+    var expanded by rememberSaveable(start, end) { mutableStateOf<String?>(null) }
+    var visible by rememberSaveable(start, end) { mutableIntStateOf(3) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SleepSummary(days, start, end, scale)
+        for (day in days.take(visible)) {
+            key(day.reading.date) {
+                SleepRow(day, scale, expanded, openDate) { expanded = it }
+            }
+        }
+        if (visible < days.size) {
+            PatternsLink("Show older nights") { visible += 7 }
+        }
+    }
+}
+
+@Composable
+internal fun SleepPatterns(
+    readings: List<WearableReading>,
+    start: LocalDate,
+    end: LocalDate,
+    onDate: (String) -> Unit,
+    onBack: () -> Unit,
+) {
+    val days = sleepDays(readings, start, end)
+    val scale = remember(days) { sleepScale(days) }
+    val type = MaterialTheme.typography
     val rangeDay = DateTimeFormatter.ofPattern("d MMM yyyy")
     var expanded by rememberSaveable(start.toString(), end.toString()) { mutableStateOf<String?>(null) }
     BackHandler {
@@ -293,52 +383,11 @@ internal fun SleepPatterns(
                 OutlinedButton(onClick = onBack) { Text("‹  Diary patterns") }
                 Text("Sleep patterns", Modifier.semantics { heading() }, style = type.headlineLarge, fontFamily = FontFamily.Serif)
                 SupportingSleepText("${start.format(rangeDay)} – ${end.format(rangeDay)}")
-                if (days.isEmpty()) {
-                    Text("No sleep readings in this period.", style = type.bodyMedium)
-                } else {
-                    val totalDays = end.toEpochDay() - start.toEpochDay() + 1
-                    Text("${days.size} of $totalDays wake dates recorded", style = type.bodyMedium)
-                    SupportingSleepText("Bars show recorded duration. Full width represents ${sleepLength(scale)}.")
-                    if (stages.isNotEmpty()) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            for (stage in Stage.entries) if (stage in stages) StageLabel(stage)
-                        }
-                    }
-                }
+                SleepSummary(days, start, end, scale)
             }
         }
         items(days, key = { it.reading.date }) { sleepDay ->
-            val open = expanded == sleepDay.reading.date
-            Column {
-                Column(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                        expanded = if (open) null else sleepDay.reading.date
-                    }.semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
-                        .heightIn(min = 48.dp).padding(vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text("${sleepDay.date.format(day)} · ${sleepLength(sleepDay.seconds)}", Modifier.weight(1f), style = type.titleSmall)
-                        Text(if (open) "⌃" else "⌄", Modifier.clearAndSetSemantics {},
-                            style = type.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    }
-                    val window = sleepDay.periods.singleOrNull()?.window
-                    SupportingSleepText(
-                        when {
-                            window != null -> "Start ${window.start.format(clock)} · Wake ${window.end.format(clock)}"
-                            sleepDay.periods.isNotEmpty() -> "${sleepDay.periods.size} sleep periods"
-                            else -> "Session duration only"
-                        },
-                    )
-                    SleepStrip(window?.spans.orEmpty(), sleepDay.seconds, scale, detailed = false)
-                }
-                if (open) {
-                    SleepDetails(sleepDay.reading)
-                    PatternsLink("Open diary entry") { onDate(sleepDay.reading.date) }
-                }
-                HorizontalDivider()
-            }
+            SleepRow(sleepDay, scale, expanded, onDate) { expanded = it }
         }
     }
 }

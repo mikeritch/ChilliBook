@@ -22,13 +22,14 @@ private val fullDay = DateTimeFormatter.ofPattern("EEE d MMM yyyy")
 
 @Composable
 internal fun ActivityLens(index: PatternIndex, days: List<EnergyDay>, start: LocalDate, end: LocalDate,
-    onDate: (String) -> Unit, connections: (String) -> Unit, frequency: () -> Unit) {
-    val dates = remember(index, start, end) {
-        index.activityFrequency(start, end).cells.mapValues { (_, cells) -> cells.flatMap { it.dates }.toSet() }
+    onDate: (String) -> Unit, connections: (String) -> Unit) {
+    val frequency = remember(index, start, end) { index.activityFrequency(start, end) }
+    val dates = remember(frequency) {
+        frequency.cells.mapValues { (_, cells) -> cells.flatMap { it.dates }.toSet() }
             .filterValues { it.isNotEmpty() }
     }
     if (dates.isEmpty()) {
-        PatternNote("There are no activities in these dates yet. Try a different period to see what followed an activity.")
+        PatternNote("No activities recorded in this period.")
         return
     }
     val names = dates.keys.toList()
@@ -39,18 +40,23 @@ internal fun ActivityLens(index: PatternIndex, days: List<EnergyDay>, start: Loc
     PatternMenu(name, names, { selected = names[it] })
     val dips = delayedDips(paired)
     PatternNote(followUpFinding(rows))
-    PatternsLink("Explore connections · $name") { connections(name) }
+    PatternsLink("See patterns on these days") { connections(name) }
+    var showFrequency by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton({ showFrequency = !showFrequency }, Modifier.fillMaxWidth()) {
+        Text(if (showFrequency) "Hide activity calendar" else "Show activity calendar")
+    }
+    if (showFrequency) ActivityFrequencyGrid(index, start, end, onDate, frequency)
     if (dips.isNotEmpty()) {
         var show by rememberSaveable(name, start, end) { mutableStateOf(false) }
         FilledTonalButton({ show = !show }, Modifier.fillMaxWidth()) {
             Text(if (show) "Hide these dates" else "See when energy dipped later")
         }
-        if (show) DayReadings(dips, end, onDate, follow = true, title = "From medium or higher to low")
+        if (show) DayReadings(dips, end, onDate, follow = true, title = "Days followed by a dip")
     }
     if (paired.isNotEmpty()) {
         Panel {
             Text("When was energy low?", style = MaterialTheme.typography.titleLarge)
-            Text("Comparing the same days at all three check-ins. Tap a bar to see which dates were low.",
+            Text("Each bar covers the same activity dates. Tap a bar to see when energy was low or very low.",
                 style = MaterialTheme.typography.bodyMedium)
             var filter by rememberSaveable(name, start, end) { mutableStateOf<Int?>(null) }
             val labels = listOf("That evening", "Next morning", "Two mornings later")
@@ -70,7 +76,6 @@ internal fun ActivityLens(index: PatternIndex, days: List<EnergyDay>, start: Loc
                 else "$omitted dates are missing readings or fall too close to the end of this range.", style = MaterialTheme.typography.bodySmall)
         }
     }
-    PatternsLink("Activity frequency by date") { frequency() }
     key(name) { DayReadings(rows, end, onDate, follow = true, title = "$name in your diary") }
 }
 

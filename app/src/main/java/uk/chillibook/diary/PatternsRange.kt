@@ -90,7 +90,7 @@ private fun RangeDialog(
     var from by rememberSaveable { mutableStateOf(start) }
     var to by rememberSaveable { mutableStateOf(end) }
     val error = when {
-        from > to -> "Choose a From date on or before the To date."
+        from > to -> "The start date can’t be after the end date."
         to > today -> "Choose an end date on or before today."
         else -> null
     }

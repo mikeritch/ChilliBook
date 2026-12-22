@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,13 +50,25 @@ internal fun PatternMenu(label: String, options: List<String>, choose: (Int) -> 
         if (expanded) Dialog(onDismissRequest = { expanded = false }) {
             Surface(shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    LazyColumn(Modifier.weight(1f, fill = false)) {
-                        items(options.size) { i ->
-                            Box(Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                                expanded = false
-                                choose(i)
-                            }.heightIn(min = 48.dp).padding(8.dp), contentAlignment = Alignment.CenterStart) {
-                                Text(options[i])
+                    var query by remember { mutableStateOf("") }
+                    if (options.size > 10) {
+                        OutlinedTextField(query, { query = it }, singleLine = true,
+                            label = { Text("Search") }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+                    }
+                    val matches = options.indices.filter { options[it].contains(query.trim(), ignoreCase = true) }
+                    if (matches.isEmpty()) Text("No matches", Modifier.padding(12.dp))
+                    key(query) {
+                        LazyColumn(Modifier.weight(1f, fill = false)) {
+                            items(matches) { i ->
+                                val current = options[i] == label
+                                Surface(onClick = { expanded = false; choose(i) },
+                                    modifier = Modifier.fillMaxWidth().semantics { selected = current },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (current) MaterialTheme.colorScheme.primaryContainer else Color.Transparent) {
+                                    Box(Modifier.heightIn(min = 48.dp).padding(10.dp), contentAlignment = Alignment.CenterStart) {
+                                        Text(options[i])
+                                    }
+                                }
                             }
                         }
                     }
@@ -120,7 +133,7 @@ internal fun PatternExplorer(diary: Diary, index: PatternIndex, start: LocalDate
                     val options = months.keys.reversed()
                     PatternMenu("Explore a month", options.map { it.format(monthLabel) }, { selectedMonth = options[it].toString() })
                 } else {
-                    Text("Monthly distributions", style = MaterialTheme.typography.titleMedium)
+                    Text("Ratings by month", style = MaterialTheme.typography.titleMedium)
                     if (months.values.none { slots -> slots.values.any { it.recorded > 0 } }) {
                         Text("No ${symptom?.lowercase() ?: "energy"} entries in this period.")
                         OutlinedButton(onClick = onToday) { Text("Go to Today") }
@@ -160,7 +173,7 @@ internal fun PatternExplorer(diary: Diary, index: PatternIndex, start: LocalDate
             Text(if (outcome == FollowUp.Wellbeing) "Rough or very rough wellbeing" else "Low or very low energy")
             GroupBar(factor.label, result.yes, MaterialTheme.colorScheme.primary)
             GroupBar("No ${factor.label.lowercase()}", result.no, MaterialTheme.colorScheme.tertiary)
-            if (sparse) Text("A few entries so far", style = MaterialTheme.typography.titleSmall)
+            if (sparse) Text("At least one group has fewer than five ratings.", style = MaterialTheme.typography.titleSmall)
             OutlinedButton(onClick = { details = "comparison" }) { Text("All levels and dates   ›") }
             if (sparse) {
                 (result.yes.dates.map { factor.label to it } + result.no.dates.map { "No ${factor.label.lowercase()}" to it })
@@ -170,8 +183,8 @@ internal fun PatternExplorer(diary: Diary, index: PatternIndex, start: LocalDate
             }
             Text("Unknown ${factor.label.lowercase()} status on ${result.unknown} days.",
                 style = MaterialTheme.typography.bodySmall)
-            Text(if (outcome.lag == 0L) "These answers describe the same day. Their order is unknown."
-                else "Starting energy, overlapping activities and gaps can affect these observations.",
+            Text(if (outcome.lag == 0L) "Both answers cover the same day. The diary can’t tell which came first."
+                else "Energy at the start of the day, other activities and missing entries can affect this comparison.",
                 style = MaterialTheme.typography.bodySmall)
         }
         if (lookupOptions.isNotEmpty()) {
@@ -193,7 +206,7 @@ internal fun PatternExplorer(diary: Diary, index: PatternIndex, start: LocalDate
                             for ((name, group) in listOf(factor.label to result.yes, "No ${factor.label.lowercase()}" to result.no)) {
                                 item {
                                     Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-                                    Text("${group.usable} usable · ${group.missing} missing")
+                                    Text("${group.usable} rated · ${group.missing} missing")
                                     Text(comparisonLevels.mapIndexed { i, label -> "$label ${group.counts[i]}" }.joinToString(" · "))
                                 }
                                 items(group.dates.asReversed()) { PairRow(name, it, comparisonLevels, onDate) }
@@ -243,7 +256,7 @@ internal fun PatternExplorer(diary: Diary, index: PatternIndex, start: LocalDate
 }
 
 @Composable
-private fun SymptomFrequency(index: PatternIndex, start: LocalDate, end: LocalDate,
+internal fun SymptomFrequency(index: PatternIndex, start: LocalDate, end: LocalDate,
                              symptom: String, onDate: (String) -> Unit) {
     val morning = remember(index, start, end, symptom) { index.symptomDates(start, end, symptom, "am") }
     val evening = remember(index, start, end, symptom) { index.symptomDates(start, end, symptom, "pm") }
@@ -285,7 +298,7 @@ private fun SymptomFrequency(index: PatternIndex, start: LocalDate, end: LocalDa
 @Composable
 private fun FrequencyBar(label: String, count: Int, days: Int, color: Color) {
     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text("$label · $count of $days days", style = MaterialTheme.typography.bodyMedium)
+        Text("$label · $count of $days " + if (days == 1) "day" else "days", style = MaterialTheme.typography.bodyMedium)
         val shape = RoundedCornerShape(4.dp)
         Box(Modifier.fillMaxWidth().height(5.dp).background(MaterialTheme.colorScheme.surfaceVariant, shape)) {
             if (count > 0) Spacer(Modifier.fillMaxWidth(count.toFloat() / days).fillMaxHeight().background(color, shape))
@@ -341,8 +354,8 @@ private fun FractionTrack(modifier: Modifier, group: ComparisonGroup, color: Col
 }
 
 @Composable
-private fun Timeline(index: PatternIndex, start: LocalDate, end: LocalDate, symptom: String?, levels: List<String>,
-                     factor: Factor, onToday: () -> Unit) {
+internal fun Timeline(index: PatternIndex, start: LocalDate, end: LocalDate, symptom: String?, levels: List<String>,
+                     factor: Factor?, onToday: () -> Unit) {
     val dates = remember(start, end) { dateSequence(start, end).toList() }
     val morning = MaterialTheme.colorScheme.primary
     val evening = MaterialTheme.colorScheme.tertiary
@@ -361,7 +374,8 @@ private fun Timeline(index: PatternIndex, start: LocalDate, end: LocalDate, symp
             levels.asReversed().forEach { Text(it, style = small, modifier = Modifier.height(24.dp * fontScale).wrapContentHeight()) }
         }
         Canvas(Modifier.weight(1f).height(chartHeight).semantics {
-            contentDescription = "${symptom ?: "Energy"} timeline. Missing observations break each line. Open Timeline as text for each date."
+            contentDescription = "${symptom ?: "Energy"} timeline. Gaps show missing ratings. " +
+                if (factor == null) "Open Symptom rating dates to see each date." else "Open Timeline as text for each date."
         }) {
             val margin = 5.dp.toPx()
             fun x(i: Int, eveningSlot: Boolean) = margin + (size.width - margin * 2) *
@@ -392,7 +406,7 @@ private fun Timeline(index: PatternIndex, start: LocalDate, end: LocalDate, symp
         if (dates.size >= 14 && fontScale <= 1.35f) Text(dates[(dates.size - 1) / 2].format(shortDate), style = small)
         if (end != start) Text(end.format(shortDate), style = small)
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    if (factor != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(factor.label, Modifier.width(labelWidth), style = small)
         Canvas(Modifier.weight(1f).height(20.dp)) {
             val inset = 5.dp.toPx()

@@ -68,7 +68,7 @@ internal fun UpdateSettings(prepareBackup: suspend () -> Unit) {
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (context.packageManager.canRequestPackageInstalls()) openInstaller()
-        else message = "To install the update, allow ChilliBook to install apps in Android settings."
+        else message = "In Android Settings, allow ChilliBook to install apps so you can update it."
     }
 
     fun requestInstall() {
@@ -76,7 +76,7 @@ internal fun UpdateSettings(prepareBackup: suspend () -> Unit) {
         else try {
             permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
         } catch (_: RuntimeException) {
-            message = "Couldn’t open Android settings. Allow ChilliBook to install apps, then try again."
+            message = "Couldn’t open Android Settings. Allow ChilliBook to install apps, then try again."
         }
     }
 
@@ -90,7 +90,7 @@ internal fun UpdateSettings(prepareBackup: suspend () -> Unit) {
     QuestionText("App updates")
     Text("Installed version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
     if (BuildConfig.UPDATE_REPOSITORY.isBlank()) {
-        Text("An update source hasn’t been set for this build.")
+        Text("This version can’t check for updates.")
         return
     }
     if (message.isNotEmpty()) Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })

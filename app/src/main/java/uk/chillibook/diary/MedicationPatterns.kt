@@ -62,7 +62,7 @@ internal fun Diary.changes(course: MedicationCourse): List<MedicationChange> {
     val plans = regimens.filter { it.courseId == course.id && it.effective != null }.sortedBy { it.effective }
     return buildList {
         course.start?.let { start ->
-            add(MedicationChange(course.id, LocalDate.parse(start), "Started taking", entryKey = "start",
+            add(MedicationChange(course.id, LocalDate.parse(start), "Course started", entryKey = "start",
                 detail = plans.lastOrNull { it.effective == start }?.description().orEmpty()))
         }
         plans.forEachIndexed { i, plan ->
@@ -172,7 +172,7 @@ internal fun MedicationPatterns(diary: Diary, index: PatternIndex, today: LocalD
         else -> states.SaveableStateProvider(choice.key) {
             val event = choice.event
             val top: @Composable () -> Unit = {
-                OutlinedButton(onClick = exit) { Text("‹  Diary patterns") }
+                OutlinedButton(onClick = exit) { Text("‹ Back") }
                 Text("Medication patterns", style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
                 Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -195,13 +195,13 @@ internal fun MedicationPatterns(diary: Diary, index: PatternIndex, today: LocalD
                     item {
                         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("On the days you took it", style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
+                                Text("Days you logged a dose", style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
                                 val withReason = days.values.count { doses -> doses.any { !it.reason.isNullOrBlank() } }
                                 val coverage = when {
                                     days.isEmpty() -> if (initialStart == null) "No as-needed doses recorded yet." else "No as-needed doses recorded in this period."
-                                    withReason == 0 -> "You haven’t added a reason for these doses."
-                                    withReason == 1 && days.size == 1 -> "You recorded why you took it that day."
-                                    else -> "You recorded why you took it on $withReason of ${days.size} dose days."
+                                    withReason == 0 -> "No reasons or notes recorded for these doses."
+                                    withReason == 1 && days.size == 1 -> "You added a reason or note that day."
+                                    else -> "You added a reason or note on $withReason of ${days.size} dose days."
                                 }
                                 Text(coverage)
                             }
@@ -209,7 +209,7 @@ internal fun MedicationPatterns(diary: Diary, index: PatternIndex, today: LocalD
                     }
                     items(days.keys.toList(), key = { it }) { date ->
                         val doses = days.getValue(date)
-                        val reasons = doses.mapNotNull { it.reason }.distinct().joinToString(" · ").ifBlank { "Reason unrecorded" }
+                        val reasons = doses.mapNotNull { it.reason }.distinct().joinToString(" · ").ifBlank { "No reason or note recorded" }
                         OutlinedButton(onClick = { day = date }, modifier = Modifier.fillMaxWidth().testTag("medication-dose-day-$date")) {
                             Column(Modifier.fillMaxWidth()) {
                                 Text(LocalDate.parse(date).display())
@@ -221,7 +221,7 @@ internal fun MedicationPatterns(diary: Diary, index: PatternIndex, today: LocalD
             } else {
                 Column(frame.verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = gap) {
                     top()
-                    if (event == null) Text("There’s no dated start, change or stop to compare for this course.")
+                    if (event == null) Text("This course needs a start, change or stop date for a comparison.")
                     else MedicationWeeks(diary, index, event, today, symptom, { symptom = it }, { day = it.toString() }, initialMeasure)
                 }
             }

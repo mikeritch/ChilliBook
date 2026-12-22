@@ -194,7 +194,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
                 val app = getApplication<Application>()
                 val granted = WearableHealthConnect.granted(app).intersect(WearableHealthConnect.permissions)
                 if (granted.isEmpty()) {
-                    reportWearable("Allow steps or sleep in Health Connect to import readings.")
+                    reportWearable("To import readings, give ChilliBook access to steps or sleep in Health Connect.")
                     return@launch
                 }
                 val readings = WearableHealthConnect.read(app, granted)
@@ -207,7 +207,7 @@ class DiaryViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { reportWearable("Couldn’t read Health Connect. Try again when it’s available.") }
+            catch (_: Exception) { reportWearable("Couldn’t get readings from Health Connect. Try again later.") }
             finally {
                 wearableJob = null
                 openModels.forEach { it.wearableSyncing = false }

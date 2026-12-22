@@ -38,7 +38,7 @@ private val stepCheers = listOf(
     "Thank you for making time for yourself", "Go gently, whatever today brings", "What you managed today matters",
     "It’s okay to take today slowly", "I’m glad you took a moment for yourself", "Whatever you managed was enough",
     "There’s room for a gentler day", "Well done for showing up today", "Hard days deserve kindness, too",
-    "Gentle days deserve credit, too", "Here’s a moment just for you", "However today went, you deserve care"
+    "It’s okay to leave a question blank", "Here’s a moment just for you", "However today went, you deserve care"
 )
 
 private val sleepCheers = listOf(
@@ -46,7 +46,7 @@ private val sleepCheers = listOf(
     "Rest counts, too", "Ease into today, if you can", "However you slept, be kind to yourself",
     "A quiet moment for yourself", "It’s okay if you still feel tired", "Thanks for taking a moment to check in",
     "Here’s to a softer start", "I hope you find a moment of ease", "Take today as it comes",
-    "Well done for making space for yourself", "You’re allowed to take your time", "Your body deserves some kindness"
+    "A short check-in is fine, too", "You’re allowed to take your time", "Your body deserves some kindness"
 )
 
 private const val STEP_BREAKDOWN_START = 6
@@ -138,11 +138,11 @@ private fun StepsDetails(reading: WearableReading) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = colors.surfaceContainerLow) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("${stepCount(steps)} steps recorded", style = type.titleMedium)
+            Text("Steps recorded · ${stepCount(steps)}", style = type.titleMedium)
             if (hours.isEmpty()) {
-                Text("No hourly readings from 6 am onward for this date.", style = type.bodyMedium)
+                Text("No hourly readings from 6 am onwards.", style = type.bodyMedium)
             } else {
-                Text("Steps by hour", style = type.titleSmall)
+                Text("Steps by hour from 6 am", style = type.titleSmall)
                 val peak = hours.maxOf { it.steps }.coerceAtLeast(1)
                 Canvas(Modifier.fillMaxWidth().height(60.dp).clearAndSetSemantics {}) {
                     val cell = size.width / (24 - STEP_BREAKDOWN_START)

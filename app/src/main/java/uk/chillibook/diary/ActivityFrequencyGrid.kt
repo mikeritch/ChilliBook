@@ -29,8 +29,8 @@ private val dayMonth = DateTimeFormatter.ofPattern("d\nMMM")
 private fun dayCount(n: Int) = if (n == 1) "1 day" else "$n days"
 
 @Composable
-internal fun ActivityFrequencyGrid(index: PatternIndex, start: LocalDate, end: LocalDate, onDate: (String) -> Unit) {
-    val grid = remember(index, start, end) { index.activityFrequency(start, end) }
+internal fun ActivityFrequencyGrid(index: PatternIndex, start: LocalDate, end: LocalDate,
+    onDate: (String) -> Unit, grid: ActivityFrequency = remember(index, start, end) { index.activityFrequency(start, end) }) {
     val span = ChronoUnit.DAYS.between(start, end) + 1
     val unit = when (span) {
         in 1..7 -> "day"
@@ -39,9 +39,9 @@ internal fun ActivityFrequencyGrid(index: PatternIndex, start: LocalDate, end: L
     }
     var selectedRow by rememberSaveable(start, end) { mutableStateOf<String?>(null) }
     var selectedBucket by rememberSaveable(start, end) { mutableIntStateOf(-1) }
-    Text("Activity frequency", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
+    Text("Activity calendar", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
         fontFamily = FontFamily.Serif)
-    Text("Days recorded each $unit · Tap a count for dates", style = MaterialTheme.typography.bodyMedium)
+    Text("Tap a number to see the dates for that $unit.", style = MaterialTheme.typography.bodyMedium)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val labelWidth = maxWidth * .34f
         val minCell = 48.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -128,7 +128,7 @@ private fun FrequencyDetails(index: PatternIndex, name: String, bucket: Frequenc
         if (cell.recordedDays == 0) Text("No diary entries in this period.")
         if (cell.noDays > 0) Text("Answered No on ${dayCount(cell.noDays)}.")
         val unknown = cell.recordedDays - cell.noDays - cell.dates.size
-        if (unknown > 0) Text("Activity unrecorded on ${dayCount(unknown)} with diary entries.")
+        if (unknown > 0) Text("${dayCount(unknown)} with diary entries but no answer for this activity.")
         val today = LocalDate.now()
         cell.dates.forEach { date ->
             Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLow)

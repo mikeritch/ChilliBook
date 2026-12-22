@@ -214,9 +214,9 @@ fun DateDetail(diary: Diary,date: String,edit:(String)->Unit) {
             if (largeType) OutlinedButton(onClick = { edit(slot) }) { Text("Edit " + label.lowercase()) }
             val check = checks.find { it.slot == slot }
             Text("Energy · " + (check?.energy?.let(energyLabels::get) ?: "Not recorded"))
-            if (slot == "am") Text("Waking refreshment · " + (check?.sleep?.let(sleepLabels::get) ?: "Not recorded"))
+            if (slot == "am") Text("How refreshed you felt on waking · " + (check?.sleep?.let(sleepLabels::get) ?: "Not recorded"))
             if (slot == "pm") {
-                Text("Overall wellbeing · " + (day?.wellbeing?.let(wellbeingLabels::get) ?: "No entry"))
+                Text("Overall wellbeing · " + (day?.wellbeing?.let(wellbeingLabels::get) ?: "Not recorded"))
                 day?.stress?.let { Text("Stress · ${stressLabels[it]}") }
             }
             for ((name, value) in check?.symptoms.orEmpty()) Text("$name · ${symptomRatingLabel(value)}")
@@ -245,7 +245,7 @@ fun DateDetail(diary: Diary,date: String,edit:(String)->Unit) {
                     null -> "Unanswered"
                 }
                 Text("$REST_GROUP · $restAnswer")
-                day?.impact?.let { Text("Recorded change to plans · $it") }
+                day?.impact?.let { Text("Change of plans · $it") }
                 day?.context.orEmpty().forEach { Text(it) }
                 day?.comment?.takeIf { it.isNotBlank() }?.let { comment ->
                     Text("Personal comment", Modifier.semantics { heading() }, fontWeight = FontWeight.SemiBold)
@@ -280,7 +280,7 @@ fun DateDetail(diary: Diary,date: String,edit:(String)->Unit) {
 }
 
 private fun drinkHistoryLabel(times: Set<String>): String =
-    if (times.isEmpty()) "Recorded, time unspecified" else drinkTimes.filter { it in times }.joinToString(" · ")
+    if (times.isEmpty()) "Yes, time not recorded" else drinkTimes.filter { it in times }.joinToString(" · ")
 
 internal fun nearbyDayLines(diary: Diary, date: LocalDate, today: LocalDate, includeEvening: Boolean): List<String> {
     if (date > today) return listOf("Still to come")

@@ -71,8 +71,8 @@ internal fun MedicationOverview(diary: Diary, index: PatternIndex, start: LocalD
         val before = medicationWeek(index, first, today, measure, symptom)
         val after = medicationWeek(index, event.laterWeekStart, today, measure, symptom)
         val story = medicationWeekStory(before, after, measure, symptom)
-        PatternNote(story.title + " " + story.detail)
-        Text("This comparison uses the week before and the week after the change, even outside your selected dates. It can’t tell you what caused a change.",
+        PatternNote(story.title)
+        Text("This compares the weeks either side of the change, even if some days fall outside your dates. Other things could have affected how you felt.",
             style = MaterialTheme.typography.bodyMedium)
     }
     val doseDates = remember(doses, choice.key) {
@@ -106,14 +106,14 @@ internal fun MedicationOverview(diary: Diary, index: PatternIndex, start: LocalD
         }
     }
     val caption = when {
-        event == null -> "Triangles mark recorded dose days. The line shows diary ratings."
+        event == null -> "Triangles mark days you logged a dose. The line shows your ratings."
         event.stop -> "The shaded week starts after the last day of the course."
         else -> "The shaded week starts on the day of the change."
     }
     Text(caption, style = MaterialTheme.typography.bodySmall)
-    if (points.none { it.second >= 0 }) Text("No ${subject.lowercase()} ratings in these dates.",
+    if (points.none { it.second >= 0 }) Text("No ${subject.lowercase()} ratings for these dates.",
         style = MaterialTheme.typography.bodySmall)
-    if (points.any { it.second == UNRATED_SYMPTOM }) Text("Open circles below the plot mean severity was unrated.",
+    if (points.any { it.second == UNRATED_SYMPTOM }) Text("An open circle below the chart means you logged the symptom without rating it.",
         style = MaterialTheme.typography.bodySmall)
     PatternsLink(if (event == null) "See recorded dose days" else "See the dates around this change") {
         openReview(choice.key, choice.course.id, measure, symptom, null)
@@ -147,7 +147,7 @@ private fun MedicationPlot(first: LocalDate, last: LocalDate, event: MedicationC
     val colors = MaterialTheme.colorScheme
     val labels = if (measure.symptom) severityLabels else energyLabels
     val rated = points.count { it.second in labels.indices }
-    val description = "$subject, $rated rated dates. " + (event?.let { "${it.label} on ${it.date}." }
+    val description = "$subject, " + (if (rated == 1) "1 day with a rating. " else "$rated days with ratings. ") + (event?.let { "${it.label} on ${it.date}." }
         ?: "${doses.size} recorded dose days.")
     val dates = remember(first, last) { dateSequence(first, last).toList() }
     val select by rememberUpdatedState(onSelect)

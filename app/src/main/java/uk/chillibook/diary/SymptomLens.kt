@@ -39,7 +39,7 @@ internal fun PatternIndex.recordedSymptoms(start: LocalDate, end: LocalDate): Ma
 
 internal fun symptomNote(days: List<SymptomDay>): String {
     val changes = days.mapNotNull { it.change }
-    if (changes.isEmpty()) return "There are no days here with both a morning and an evening rating to compare."
+    if (changes.isEmpty()) return "You haven’t rated this symptom in the morning and evening of the same day."
     val result = when {
         changes.count { it > 0 } > changes.size / 2 -> "stronger in the evening"
         changes.count { it < 0 } > changes.size / 2 -> "milder in the evening"
@@ -47,11 +47,11 @@ internal fun symptomNote(days: List<SymptomDay>): String {
         else -> return "On days you rated this symptom twice, there was no clear pattern from morning to evening."
     }
     return if (changes.size == 1) "On the only day you rated this symptom twice, it was $result."
-    else "On most days you rated this symptom twice, it was $result."
+    else "When you rated this symptom twice in a day, it was usually $result."
 }
 
 @Composable
-internal fun SymptomLens(index: PatternIndex, start: LocalDate, end: LocalDate, onDate: (String) -> Unit, chosen: (String?) -> Unit) {
+internal fun SymptomLens(index: PatternIndex, start: LocalDate, end: LocalDate, onDate: (String) -> Unit, onToday: () -> Unit) {
     val symptoms = remember(index, start, end) { index.recordedSymptoms(start, end) }
     if (symptoms.isEmpty()) {
         PatternNote("No symptoms were recorded in this period.")
@@ -60,7 +60,6 @@ internal fun SymptomLens(index: PatternIndex, start: LocalDate, end: LocalDate, 
     var selection by rememberSaveable { mutableStateOf<String?>(null) }
     val names = symptoms.keys.toList()
     val name = selection?.takeIf { it in symptoms } ?: names.first()
-    LaunchedEffect(name) { chosen(name) }
     val days = symptoms.getValue(name)
     var page by rememberSaveable(name, start, end) { mutableIntStateOf(0) }
     val pageSize = 5
@@ -70,6 +69,14 @@ internal fun SymptomLens(index: PatternIndex, start: LocalDate, end: LocalDate, 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PatternMenu(name, names, { selection = names[it] })
         PatternNote(symptomNote(days))
+        var showTimeline by rememberSaveable { mutableStateOf(false) }
+        OutlinedButton({ showTimeline = !showTimeline }, Modifier.fillMaxWidth()) {
+            Text(if (showTimeline) "Hide symptom timeline" else "Show symptom timeline")
+        }
+        if (showTimeline) {
+            Timeline(index, start, end, name, severityLabels, null, onToday)
+            SymptomFrequency(index, start, end, name, onDate)
+        }
         Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
             Column {
                 days.subList(current * pageSize, minOf(days.size, (current + 1) * pageSize)).forEachIndexed { position, day ->

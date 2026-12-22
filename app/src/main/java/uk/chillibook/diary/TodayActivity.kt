@@ -91,7 +91,7 @@ internal fun EveningActivities(diary: Diary, date: String, edit: DiaryEdit) {
                 }
             }
             if (tagged.isNotEmpty() && day?.flag(group) == false)
-                Text("Your earlier No returns when you remove the matching tags.", style = MaterialTheme.typography.bodySmall)
+                Text("If you remove the last tag in this group, your answer goes back to No.", style = MaterialTheme.typography.bodySmall)
 
         }
         if (other || answer == true) {
@@ -189,7 +189,7 @@ private fun ManageCustomActivities(tags: List<String>, hidden: Set<String>, edit
         title = { Text("Custom activities") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Remove shortcuts from Other activities and restore them here anytime. Your entries and pins stay saved.")
+                Text("You can remove shortcuts from Other activities and restore them here. Your entries and pins stay saved.")
                 tags.sortedBy(::activityTagKey).forEach { tag ->
                     val removed = activityTagKey(tag) in hidden
                     val action = if (removed) "Restore" else "Remove"
@@ -270,7 +270,7 @@ private fun ActivityFields(activity: ActivityEntry, day: Day?, prefs: Prefs, edi
     conflict?.let { tag ->
         val category = categoryTags.entries.first { tag in it.value }.key
         AlertDialog(onDismissRequest = { conflict = null }, title = { Text("Change $category to Yes?") },
-            text = { Text("You answered No for $category. Adding $tag to this entry will show Yes for the day. Removing the tag restores your earlier answer.") },
+            text = { Text("You answered No for $category. Adding $tag changes the answer to Yes for this day. If you remove the last tag in this group, your answer goes back to No.") },
             confirmButton = { TextButton(onClick = { toggle(tag); conflict = null }) { Text("Add tag") } },
             dismissButton = { TextButton(onClick = { conflict = null }) { Text("Keep No") } })
     }
@@ -283,8 +283,8 @@ private fun ActivityFields(activity: ActivityEntry, day: Day?, prefs: Prefs, edi
 @Composable
 private fun DetailChoices(activity: ActivityEntry, update: ((ActivityEntry) -> ActivityEntry) -> Unit) {
     if (activity.tags.any { it in categoryTags.getValue("Work") } || activity.workLength != null || activity.workPlace != null) {
-        ActivityChoice("Work day", listOf("Full day", "Part day"), activity.workLength) { value -> update { it.copy(workLength = value) } }
-        ActivityChoice("Work setting", listOf("At home", "On site", "Both"), activity.workPlace) { value -> update { it.copy(workPlace = value) } }
+        ActivityChoice("Length of working day", listOf("Full day", "Part day"), activity.workLength) { value -> update { it.copy(workLength = value) } }
+        ActivityChoice("Where did you work?", listOf("At home", "On site", "Both"), activity.workPlace) { value -> update { it.copy(workPlace = value) } }
     }
     ActivityChoice("Duration", listOf("Under 15 min", "15–60 min", "Over an hour"), activity.duration) { value -> update { it.copy(duration = value) } }
     ActivityChoice("Effort", listOf("Light", "Moderate", "High"), activity.effort) { value -> update { it.copy(effort = value) } }

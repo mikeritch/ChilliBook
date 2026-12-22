@@ -193,10 +193,10 @@ private fun MedicineEditor(
     val error = when {
         firstDay != null && lastDay != null && lastDay < firstDay -> "The last day must be on or after the start date."
         !creating && (courseFields || form == MedicineForm.Stop) && history.any { outside(it.effective) } ->
-            "These dates would put a recorded regimen outside this course. Check its effective date."
+            "One of your saved regimens would fall outside these dates. Check when it starts."
         !creating && regimenFields && outside(effective) -> "Choose a date within this course."
         !creating && regimenFields && history.any { it.id != (if (form == MedicineForm.Regimen) regimenId else null) && it.effective == effective } ->
-            "A regimen already has this effective date. Open that regimen to correct it."
+            "A regimen already starts on this date. Open it to make a correction."
         else -> null
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

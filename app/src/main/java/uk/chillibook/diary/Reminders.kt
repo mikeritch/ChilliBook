@@ -48,17 +48,17 @@ internal data class ReminderStyle(val accent: Int, val morning: String, val even
 private val reminderStyles = listOf(
     ReminderStyle(0xFFB32358.toInt(), "Morning! Fancy a tiny check-in?", "Pyjamas welcome. How was today?"),
     ReminderStyle(0xFF00766C.toInt(), "A little hello from your diary.", "A little moonlit check-in?"),
-    ReminderStyle(0xFF6544AC.toInt(), "Still cosy? One tap counts too.", "One word about today is plenty."),
+    ReminderStyle(0xFF6544AC.toInt(), "Still cosy? One answer is enough.", "One word about today is plenty."),
     ReminderStyle(0xFFB14406.toInt(), "Good morning. How did you sleep?", "A cosy check-in before you settle down?"),
     ReminderStyle(0xFF1561B6.toInt(), "A fresh page, whenever you’re ready.", "A quiet moment for today’s page?"),
-    ReminderStyle(0xFF8E338F.toInt(), "Pillow-side check-in, anyone?", "Evening! Fancy a tiny diary entry?"),
+    ReminderStyle(0xFF8E338F.toInt(), "How’s your energy this morning?", "Evening! Fancy a tiny diary entry?"),
     ReminderStyle(0xFF307332.toInt(), "How are you feeling this morning?", "A little note before lights out?"),
     ReminderStyle(0xFF6544AC.toInt(), "Take it slowly. How was your night?", "Anything you’d like to remember from today?"),
     ReminderStyle(0xFFB32358.toInt(), "A little moment for you this morning.", "Ready to put today’s page to bed?"),
-    ReminderStyle(0xFF1561B6.toInt(), "Still under the covers? A tap is plenty.", "How was your day, all things considered?"),
+    ReminderStyle(0xFF1561B6.toInt(), "Still under the covers? Check in when you’re ready.", "How was your day, all things considered?"),
     ReminderStyle(0xFF00766C.toInt(), "A gentle hello. How are you today?", "Your diary’s here when you’re ready."),
     ReminderStyle(0xFF307332.toInt(), "How did you feel when you woke up?", "Evening! What would you like to jot down?"),
-    ReminderStyle(0xFFB14406.toInt(), "Morning check-in, at your own pace.", "A single tap is plenty for tonight.")
+    ReminderStyle(0xFFB14406.toInt(), "Morning check-in, at your own pace.", "One answer is enough for tonight.")
 )
 
 internal fun reminderStyle(date: LocalDate) =

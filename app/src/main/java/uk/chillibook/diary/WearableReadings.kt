@@ -154,7 +154,7 @@ internal fun WearablePatterns(
         Text("No wearable readings in this period.", style = type.bodyMedium)
         return
     }
-    if (weekly) Text("Weekly medians of recorded days", style = type.bodySmall,
+    if (weekly) Text("Weekly medians include only days with readings.", style = type.bodySmall,
         color = colors.onSurfaceVariant)
 
     val dates = points.map { it.start }
@@ -173,14 +173,14 @@ internal fun WearablePatterns(
                 if (weekly) {
                     val medianSteps = point.steps?.let { NumberFormat.getNumberInstance().format(it) }
                     val medianSleep = point.sleepMinutes?.let(::medianSleepDuration)
-                    Text("Median steps · ${medianSteps ?: "No entry"}", style = type.bodyMedium)
-                    Text("Median sleep · ${medianSleep ?: "No entry"}", style = type.bodyMedium)
+                    Text("Median steps · ${medianSteps ?: "No reading"}", style = type.bodyMedium)
+                    Text("Median sleep · ${medianSleep ?: "No reading"}", style = type.bodyMedium)
                     PatternsLink("View days in this week") {
                         readingsWeek = selectedIndex
                         showReadings = true
                     }
                 } else {
-                    WearableReadingValues(byDate[point.start], missingLabel = "No entry")
+                    WearableReadingValues(byDate[point.start], missingLabel = "No reading")
                     PatternsLink("Open diary entry") { onDate(point.start.toString()) }
                 }
             }
@@ -198,7 +198,7 @@ internal fun WearablePatterns(
         selectedPlot = sleepTitle
     }) { "${it / 60} h" }
     if (selectedPlot == sleepTitle) details()
-    if (sleepOnly != false && sleep.any { it != null }) Text("Sleep periods are totalled by wake date.",
+    if (sleepOnly != false && sleep.any { it != null }) Text("Sleep counts towards the day you woke up.",
         style = type.bodySmall, color = colors.onSurfaceVariant)
     PatternsLink("View daily wearable readings") {
         readingsWeek = null

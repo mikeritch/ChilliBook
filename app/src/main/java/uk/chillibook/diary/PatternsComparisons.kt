@@ -57,7 +57,7 @@ internal fun ActivityComparisonCard(index: PatternIndex, start: LocalDate, end: 
     var activity by rememberSaveable(start, end) { mutableStateOf<String?>(null) }
     var lag by rememberSaveable { mutableIntStateOf(0) }
     Text("When was energy low?", style = MaterialTheme.typography.titleMedium)
-    Text("Low or very low readings after each activity.", style = MaterialTheme.typography.bodyMedium)
+    Text("Compare energy on the evening of each activity and the next two mornings.", style = MaterialTheme.typography.bodyMedium)
     if (matrix.isEmpty()) Text("No activities recorded in this period.")
     else BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.25f
@@ -88,7 +88,7 @@ internal fun ActivityComparisonCard(index: PatternIndex, start: LocalDate, end: 
             if (ordered.size > 4) TextButton(onClick = { showAll = !showAll }) {
                 Text(if (showAll) "Show fewer activities" else "Show all ${ordered.size} activities")
             }
-            Text("Each tile shows low readings / recorded readings. A stronger colour means a larger share.",
+            Text("Each tile shows how many energy ratings were low or very low out of all ratings for that time. A stronger colour means a higher proportion.",
                 style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -114,7 +114,7 @@ private fun ActivityTile(name: String, lag: Int, group: ComparisonGroup, modifie
     val count = if (group.usable == 0) "—" else "${group.low} / ${group.usable}"
     Box(modifier.clip(RoundedCornerShape(8.dp)).background(lerp(colors.surfaceVariant, colors.primary, ratio * .45f))
         .clickable(role = Role.Button, onClick = open).semantics {
-            contentDescription = "$name, ${periods[lag]}, ${group.low} low out of ${group.usable} recorded readings. Open dates"
+            contentDescription = "$name, ${periods[lag]}, ${group.low} out of ${group.usable} rated low or very low. View dates"
         }.heightIn(min = 48.dp).padding(4.dp), contentAlignment = Alignment.Center) {
         Text(if (stacked) "${periods[lag]}   $count" else count, textAlign = TextAlign.Center,
             style = MaterialTheme.typography.labelLarge)
@@ -138,8 +138,8 @@ internal fun SymptomComparisonCard(index: PatternIndex, start: LocalDate, end: L
     }
     var selected by rememberSaveable(start, end) { mutableStateOf<String?>(null) }
     var slot by rememberSaveable { mutableStateOf("am") }
-    Text("Morning or evening?", style = MaterialTheme.typography.titleMedium)
-    Text("Share rated moderate or strong, on the same 0–100% scale.", style = MaterialTheme.typography.bodyMedium)
+    Text("Symptoms in the morning and evening", style = MaterialTheme.typography.titleMedium)
+    Text("Each bar shows how often you rated the symptom moderate or strong. Unrated symptoms don’t count.", style = MaterialTheme.typography.bodyMedium)
     if (ratings.isEmpty()) Text("No symptoms recorded in this period.")
     val ordered = remember(ratings) {
         ratings.keys.sortedByDescending { name -> ratings.getValue(name).values.sumOf { it.sum() } }

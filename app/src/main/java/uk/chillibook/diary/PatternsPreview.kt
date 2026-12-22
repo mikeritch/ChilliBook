@@ -32,10 +32,10 @@ private enum class Topic(val title: String, val icon: Int) {
     Steps("Steps", R.drawable.diary_trainer),
     Medicines("Medications", R.drawable.diary_pill)
 }
-private enum class More { Frequency, Severity, Nights, Treatment, Share, Original }
+private enum class More { Treatment, Share }
 
 @Composable
-internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScreen: () -> Unit, course: String?) {
+internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScreen: () -> Unit, course: String?, homeRequest: Int) {
     val today = LocalDate.now()
     val index = remember(diary) { PatternIndex(diary) }
     val first = remember(index, today) {
@@ -50,7 +50,14 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
     val days = remember(index, start, end) { index.energyDays(start, end) }
     val trend = remember(days) { eveningTrend(days) }
     val work = remember(days, index) { index.workComparison(days) }
-    val home = { topic = Topic.Home }
+    val home = { more = null; topic = Topic.Home }
+    var lastRequest by rememberSaveable { mutableIntStateOf(homeRequest) }
+    LaunchedEffect(homeRequest) {
+        if (lastRequest != homeRequest) {
+            lastRequest = homeRequest
+            home()
+        }
+    }
     val back = { more = null }
     BackHandler(more != null || topic != Topic.Home) { if (more != null) back() else home() }
     var medKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -58,131 +65,126 @@ internal fun PatternsPreview(diary: Diary, openDate: (String) -> Unit, todayScre
     var medMeasure by rememberSaveable { mutableStateOf<MedicationMeasure?>(null) }
     var medSymptom by rememberSaveable { mutableStateOf<String?>(null) }
     var medDay by rememberSaveable { mutableStateOf<String?>(null) }
-    var chosenSymptom by rememberSaveable { mutableStateOf<String?>(null) }
     var activityScope by rememberSaveable { mutableStateOf<String?>(null) }
-    if (topic == Topic.Connections) {
-        ConnectionsScreen(index, start, end, first, today, activityScope,
-            { from, to -> start = from; end = to }, openDate) {
-            topic = if (activityScope == null) Topic.Home else Topic.Activities
+    Column(Modifier.fillMaxSize()) {
+        if (topic != Topic.Home && more == null) {
+            Row(Modifier.padding(horizontal = 18.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(home, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("‹  Patterns") }
+                Text(topic.title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
+                    fontFamily = FontFamily.Serif)
+            }
         }
-        return
-    }
-    when (more) {
-        More.Original -> Column {
-            OutlinedButton(back, Modifier.padding(horizontal = 16.dp)) { Text("‹  Return to preview") }
-            Box(Modifier.weight(1f)) { PatternsScreen(diary, openDate, todayScreen) }
+        if (topic == Topic.Connections) {
+            ConnectionsScreen(index, start, end, first, today, activityScope,
+                { from, to -> start = from; end = to }, openDate) {
+                topic = if (activityScope == null) Topic.Home else Topic.Activities
+            }
+            return@Column
         }
-        More.Share -> PatternsAiSharePreview(remember(diary, start, end) { patternsAiShare(diary, start, end) }, start, end, back)
-        More.Frequency, More.Severity -> PatternExplorer(diary, index, start, end, today, more == More.Frequency,
-            openDate, todayScreen, back, chosenSymptom)
-        More.Nights -> SleepPatterns(diary.wearable, start, end, openDate, back)
-        More.Treatment -> if (diary.courses.isEmpty()) LaunchedEffect(Unit) { back() }
-            else MedicationPatterns(diary, index, today, medCourse, openDate, medKey, medMeasure, medSymptom,
-                medDay, start.takeIf { medKey != null }, end.takeIf { medKey != null }, back)
-        null -> states.SaveableStateProvider(topic.name) {
-            val colors = MaterialTheme.colorScheme
-            val type = MaterialTheme.typography
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
-                .padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (topic == Topic.Home) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Patterns", Modifier.weight(1f).semantics { heading() },
-                            style = type.headlineLarge, fontFamily = FontFamily.Serif)
-                        Image(painterResource(R.drawable.diary_plot), null, Modifier.size(48.dp))
+        when (more) {
+            More.Share -> PatternsAiSharePreview(remember(diary, start, end) { patternsAiShare(diary, start, end) }, start, end, back)
+            More.Treatment -> if (diary.courses.isEmpty()) LaunchedEffect(Unit) { back() }
+                else MedicationPatterns(diary, index, today, medCourse, openDate, medKey, medMeasure, medSymptom,
+                    medDay, start.takeIf { medKey != null }, end.takeIf { medKey != null }, back)
+            null -> states.SaveableStateProvider(topic.name) {
+                val colors = MaterialTheme.colorScheme
+                val type = MaterialTheme.typography
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
+                    .padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (topic == Topic.Home) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Patterns", Modifier.weight(1f).semantics { heading() },
+                                style = type.headlineLarge, fontFamily = FontFamily.Serif)
+                            Image(painterResource(R.drawable.diary_plot), null, Modifier.size(48.dp))
+                        }
                     }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(home, contentPadding = PaddingValues(horizontal = 14.dp)) { Text("‹  Patterns") }
-                        Text(topic.title, Modifier.weight(1f).semantics { heading() }, style = type.headlineSmall,
-                            fontFamily = FontFamily.Serif)
-                    }
-                }
-                PatternsRange(start, end, first, today) { from, to -> start = from; end = to }
-                key(if (topic == Topic.Activities || topic == Topic.Symptoms) null else start to end) {
-                    when (topic) {
-                        Topic.Connections -> Unit
-                        Topic.Home -> {
-                            val note = trend?.note ?: workFinding(work) ?: energyFinding(days)
-                            Panel(lerp(colors.surface, colors.primaryContainer, .25f)) {
-                                Text("Your energy", style = type.headlineSmall, fontFamily = FontFamily.Serif)
-                                Text(note, style = type.bodyLarge)
-                                PatternsEnergy(index, start, end, weekly, openDate, todayScreen)
-                                if (days.any { it.pm != null || it.am != null }) {
-                                    FilledTonalButton({ topic = Topic.Energy }, Modifier.fillMaxWidth()) {
-                                        Text(when {
-                                            trend != null -> "Compare the two halves"
-                                            workFinding(work) != null -> "Compare workdays and days off"
-                                            else -> "Explore your energy"
-                                        })
+                    PatternsRange(start, end, first, today) { from, to -> start = from; end = to }
+                    key(if (topic == Topic.Activities || topic == Topic.Symptoms) null else start to end) {
+                        when (topic) {
+                            Topic.Connections -> Unit
+                            Topic.Home -> {
+                                val note = trend?.note ?: workFinding(work) ?: energyFinding(days)
+                                Panel(lerp(colors.surface, colors.primaryContainer, .25f)) {
+                                    Text("Your energy", style = type.headlineSmall, fontFamily = FontFamily.Serif)
+                                    Text(note, style = type.bodyLarge)
+                                    PatternsEnergy(index, start, end, weekly, openDate, todayScreen)
+                                    if (days.any { it.pm != null || it.am != null }) {
+                                        FilledTonalButton({ topic = Topic.Energy }, Modifier.fillMaxWidth()) {
+                                            Text(when {
+                                                trend != null -> "Compare earlier and later evenings"
+                                                workFinding(work) != null -> "Compare workdays and days off"
+                                                else -> "See daily energy"
+                                            })
+                                        }
+                                    }
+                                }
+                                Text("Explore", Modifier.semantics { heading() }, style = type.headlineSmall,
+                                    fontFamily = FontFamily.Serif)
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    TopicLink(Topic.Connections, "How activities, symptoms and energy fit together", colors.tertiaryContainer) {
+                                        activityScope = null
+                                        topic = Topic.Connections
+                                    }
+                                    TopicLink(Topic.Activities, "How you felt that evening and the next two mornings", colors.primaryContainer) { topic = Topic.Activities }
+                                    TopicLink(Topic.Symptoms, "How symptoms changed through the day", colors.tertiaryContainer) { topic = Topic.Symptoms }
+                                    if (diary.wearable.any { it.sleepMinutes != null })
+                                        TopicLink(Topic.Sleep, "How you slept and felt when you woke up", colors.secondaryContainer) { topic = Topic.Sleep }
+                                    if (diary.wearable.any { it.steps != null })
+                                        TopicLink(Topic.Steps, "Your steps and your energy the next morning", colors.primaryContainer) { topic = Topic.Steps }
+                                    TopicLink(Topic.Medicines, "How you felt before and after a change", colors.secondaryContainer) { topic = Topic.Medicines }
+                                }
+                                OutlinedButton({ more = More.Share }, Modifier.fillMaxWidth()) { Text("Share to AI App") }
+                            }
+                            Topic.Energy -> {
+                                if (trend != null) Panel {
+                                    Text("Low energy by evening", style = type.titleLarge)
+                                    Text(trend.note)
+                                    GroupBars(trend.groups, openDate)
+                                    Text("Tap a bar to see the evenings in that period.", style = type.bodySmall)
+                                } else PatternNote(energyFinding(days))
+                                if (work.any { it.days.isNotEmpty() }) {
+                                    WorkdayPanel(work, openDate)
+                                }
+                                DayReadings(days.filter { it.am != null || it.pm != null }, end, openDate)
+                            }
+                            Topic.Activities -> ActivityLens(index, days, start, end, openDate, connections = {
+                                activityScope = it
+                                topic = Topic.Connections
+                            })
+                            Topic.Symptoms -> SymptomLens(index, start, end, openDate, todayScreen)
+                            Topic.Sleep, Topic.Steps -> {
+                                val sleep = topic == Topic.Sleep
+                                val result = remember(days, diary.wearable, sleep) { wearableFinding(days, diary.wearable, sleep) }
+                                PatternNote(result.note)
+                                Panel {
+                                    WearablePatterns(diary.wearable, start, end, weekly, openDate, sleep)
+                                }
+                                if (sleep) {
+                                    var showNights by rememberSaveable { mutableStateOf(false) }
+                                    PatternsLink(if (showNights) "Hide nights" else "See sleep times and stages") { showNights = !showNights }
+                                    if (showNights) SleepHistory(diary.wearable, start, end, openDate)
+                                }
+                                result.split?.let { split ->
+                                    Panel {
+                                        Text(if (sleep) "Low energy on waking" else "Low energy the next morning", style = type.titleLarge)
+                                        GroupBars(result.groups, openDate, sleep = sleep)
+                                        val amount = if (sleep) sleepDuration(split) else stepCount(split) + " steps"
+                                        Text(if (sleep) "The bars compare nights with more than $amount of sleep and nights with $amount or less."
+                                            else "The bars compare days above $amount with days at or below it. Tap a bar to see the dates.",
+                                            style = type.bodySmall)
                                     }
                                 }
                             }
-                            Text("Explore", Modifier.semantics { heading() }, style = type.headlineSmall,
-                                fontFamily = FontFamily.Serif)
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                TopicLink(Topic.Connections, "What changes when things overlap?", colors.tertiaryContainer) {
-                                    activityScope = null
-                                    topic = Topic.Connections
+                            Topic.Medicines -> {
+                                MedicationOverview(diary, index, start, end, today, openDate, interpret = true) { key, id, measure, name, date ->
+                                    medKey = key; medCourse = id; medMeasure = measure; medSymptom = name
+                                    medDay = date; more = More.Treatment
                                 }
-                                TopicLink(Topic.Activities, "That evening and the next two mornings", colors.primaryContainer) { topic = Topic.Activities }
-                                TopicLink(Topic.Symptoms, "How symptoms changed through the day", colors.tertiaryContainer) { topic = Topic.Symptoms }
-                                if (diary.wearable.any { it.sleepMinutes != null })
-                                    TopicLink(Topic.Sleep, "Sleep, stages and waking energy", colors.secondaryContainer) { topic = Topic.Sleep }
-                                if (diary.wearable.any { it.steps != null })
-                                    TopicLink(Topic.Steps, "Movement and the next morning", colors.primaryContainer) { topic = Topic.Steps }
-                                TopicLink(Topic.Medicines, "Before and after a change", colors.secondaryContainer) { topic = Topic.Medicines }
-                            }
-                            OutlinedButton({ more = More.Share }, Modifier.fillMaxWidth()) { Text("Share to AI App") }
-                            TextButton({ more = More.Original }, Modifier.align(Alignment.CenterHorizontally)) {
-                                Text("View original layout")
-                            }
-                        }
-                        Topic.Energy -> {
-                            if (trend != null) Panel {
-                                Text("Low energy by evening", style = type.titleLarge)
-                                Text(trend.note)
-                                GroupBars(trend.groups, openDate)
-                                Text("Tap either period to see all its recorded evenings.", style = type.bodySmall)
-                            } else PatternNote(energyFinding(days))
-                            if (work.any { it.days.isNotEmpty() }) {
-                                WorkdayPanel(work, openDate)
-                            }
-                            DayReadings(days.filter { it.am != null || it.pm != null }, end, openDate)
-                        }
-                        Topic.Activities -> ActivityLens(index, days, start, end, openDate, connections = {
-                            activityScope = it
-                            topic = Topic.Connections
-                        }) { more = More.Frequency }
-                        Topic.Symptoms -> {
-                            SymptomLens(index, start, end, openDate) { chosenSymptom = it }
-                            PatternsLink("Explore severity over time") { more = More.Severity }
-                        }
-                        Topic.Sleep, Topic.Steps -> {
-                            val sleep = topic == Topic.Sleep
-                            val result = remember(days, diary.wearable, sleep) { wearableFinding(days, diary.wearable, sleep) }
-                            PatternNote(result.note)
-                            Panel {
-                                WearablePatterns(diary.wearable, start, end, weekly, openDate, sleep)
-                                if (sleep) PatternsLink("Sleep stages and timing") { more = More.Nights }
-                            }
-                            result.split?.let { split ->
-                                Panel {
-                                    Text(if (sleep) "Low energy on waking" else "Low energy the next morning", style = type.titleLarge)
-                                    GroupBars(result.groups, openDate, sleep = sleep)
-                                    val amount = if (sleep) sleepDuration(split) else stepCount(split) + " steps"
-                                    Text("The first group is above $amount. The second is at or below it. Only dates with both readings count.",
-                                        style = type.bodySmall)
+                                if (diary.courses.isNotEmpty()) PatternsLink("Browse all medication changes") {
+                                    medKey = null; medCourse = null; medMeasure = null; medDay = null; medSymptom = null
+                                    more = More.Treatment
                                 }
-                            }
-                        }
-                        Topic.Medicines -> {
-                            MedicationOverview(diary, index, start, end, today, openDate, interpret = true) { key, id, measure, name, date ->
-                                medKey = key; medCourse = id; medMeasure = measure; medSymptom = name
-                                medDay = date; more = More.Treatment
-                            }
-                            if (diary.courses.isNotEmpty()) PatternsLink("Browse all medication changes") {
-                                medKey = null; medCourse = null; medMeasure = null; medDay = null; medSymptom = null
-                                more = More.Treatment
                             }
                         }
                     }
@@ -199,23 +201,23 @@ private fun WorkdayPanel(work: List<FindingGroup>, onDate: (String) -> Unit) {
     val level = selected?.takeIf { it in starts }
     val groups = level?.let { equalStarts(work, it) } ?: work
     Panel {
-        Text("Lower by evening", style = MaterialTheme.typography.titleLarge)
+        Text("Did your energy fall by evening?", style = MaterialTheme.typography.titleLarge)
         if (starts.isNotEmpty()) {
-            Text("Did it matter how the morning started?", style = MaterialTheme.typography.bodyMedium)
+            Text("You can compare days when you woke up with the same energy.", style = MaterialTheme.typography.bodyMedium)
             val choices = listOf("All mornings") + starts.map { energyLabels[it] + " morning energy" }
             PatternMenu(choices[starts.indexOf(level ?: -1) + 1], choices, { selected = starts.getOrNull(it - 1) })
         }
         val finding = workFinding(groups)
         Text(when {
             level == 0 -> "Very low is the lowest option, so these days can’t show a further drop."
-            groups.any { it.days.size < 4 } -> "There are too few days in one group to tell if this difference repeats."
-            finding == null -> "There was little difference in how often you had less energy by evening."
+            groups.any { it.days.size < 4 } -> "There aren’t enough workdays or days off to compare yet."
+            finding == null -> "Your energy fell about as often on workdays as on days off."
             level == null -> finding
             else -> "Even when you started with " + energyLabels[level].lowercase() + " energy, " +
                 finding.replaceFirstChar { it.lowercase() }
         })
         key(level) { GroupBars(groups, onDate) }
-        Text("Only days with both energy readings and a known work answer are included. Tap a bar for dates.",
+        Text("These days have morning and evening energy entries and a work answer. Tap a bar to see the dates.",
             style = MaterialTheme.typography.bodySmall)
     }
 }

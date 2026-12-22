@@ -122,6 +122,6 @@ internal fun RestActivities(diary: Diary, date: String, entries: List<ActivityEn
             edit { it.recordRest(entry).applyActivityPin(entry.id, "Quiet rest") }
             removed = null
             editLegacy(entry.id)
-        }) { Text("Use pinned Quiet rest setup") }
+        }) { Text("Use pinned details for Quiet rest") }
     }
 }

@@ -99,7 +99,7 @@ internal fun ReminderSettings(prefs: Prefs, edit: DiaryEdit, refreshReminders: (
         OutlinedButton(onClick = { openReminderSettings(context) }) { Text("Android notification settings") }
         OutlinedButton(enabled = allowed, onClick = {
             val slot = if (prefs.morningReminder != null) "am" else "pm"
-            testStatus = if (Reminders.sendTest(context, slot)) "Test notification sent. Check the notification shade."
+            testStatus = if (Reminders.sendTest(context, slot)) "Test sent. Swipe down to check your notifications."
                 else "Couldn’t send a test notification."
         }) { Text("Send test notification") }
         if (allowed) testStatus?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

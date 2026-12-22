@@ -49,7 +49,7 @@ internal fun MedicationReviewDay(diary: Diary, index: PatternIndex, course: Medi
                 add(if (entry.restKind != null) listOfNotNull(entry.restKind, entry.restPeriod, entry.duration,
                     entry.restEnergy?.let { "Energy afterwards · $it" }).joinToString(" · ") else entry.activityLabel())
             }
-            if (index.days[dateKey]?.noRests == true) add("Marked no rests")
+            if (index.days[dateKey]?.noRests == true) add("You marked no rests")
         }
         ReviewDayRow("Activities logged", details.joinToString("\n").ifBlank {
             if (date > today) "Still ahead" else "Not recorded"
@@ -89,12 +89,12 @@ private fun DoseRows(diary: Diary, course: MedicationCourse, date: String, ahead
     val prn = doses.filter { it.asNeeded }.sortedWith(compareBy({ it.slot != "am" }, { it.time }, { it.at }))
     for (dose in prn) {
         val slot = if (dose.slot == "am") "Morning" else "Evening"
-        ReviewDayRow("As-needed dose", listOf(slot, dose.time ?: "Time unrecorded", dose.status,
-            amount(dose.strength, dose.amount, dose.unit), dose.reason ?: "Reason unrecorded").joinToString(" · "))
+        ReviewDayRow("As-needed dose", listOf(slot, dose.time ?: "Time not recorded", dose.status,
+            amount(dose.strength, dose.amount, dose.unit), dose.reason ?: "No reason or note recorded").joinToString(" · "))
     }
     if (doses.isEmpty() && regimen?.scheduledDoseDueIn("am") != true && regimen?.scheduledDoseDueIn("pm") != true) {
         Text(when {
-            !course.includesMedicationDate(date) -> "Outside the dated schedule"
+            !course.includesMedicationDate(date) -> "Outside the course dates"
             regimen == null -> "No dated schedule or dose recorded"
             ahead -> "Still ahead"
             else -> "No dose recorded"

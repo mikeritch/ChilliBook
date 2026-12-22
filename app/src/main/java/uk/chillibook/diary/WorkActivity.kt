@@ -77,7 +77,7 @@ internal fun WorkActivity(diary: Diary, date: String, tagged: List<ActivityEntry
     if (legacy.isNotEmpty()) {
         if (reviewNeeded) Text("Edit or remove the recorded work activities before changing this answer.",
             Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (day?.work == false) Text("Your earlier No returns when you remove the matching tags.", style = MaterialTheme.typography.bodySmall)
+        if (day?.work == false) Text("If you remove the last work tag, your answer goes back to No.", style = MaterialTheme.typography.bodySmall)
         legacy.forEach { entry -> DetailLink(entry.activityLabel(), "Edit") { review(entry.id) } }
     }
     Spacer(Modifier.height(8.dp))
@@ -99,13 +99,13 @@ internal fun WorkActivity(diary: Diary, date: String, tagged: List<ActivityEntry
                     symbol = if (selected) "−" else "+", accent = categoryAccent("Work"), remove = selected)
             }
         }
-        ActivityChips("Work day", listOf("Full day", "Part day"), setOfNotNull(setup.workLength)) { value ->
+        ActivityChips("Length of working day", listOf("Full day", "Part day"), setOfNotNull(setup.workLength)) { value ->
             change { setup -> setup.copy(workLength = value.takeUnless { it == setup.workLength }) }
         }
-        ActivityChips("Overall work effort", listOf("Light", "Moderate", "High"), setOfNotNull(setup.effort)) { value ->
+        ActivityChips("How much effort did work take?", listOf("Light", "Moderate", "High"), setOfNotNull(setup.effort)) { value ->
             change { setup -> setup.copy(effort = value.takeUnless { it == setup.effort }) }
         }
-        ActivityChips("Demands across the work day", workDemands, setup.demands) { value ->
+        ActivityChips("Demands at work", workDemands, setup.demands) { value ->
             change { it.copy(demands = it.demands.toggle(value)) }
         }
     }
